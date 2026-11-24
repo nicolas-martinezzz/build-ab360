@@ -93,16 +93,11 @@ function md5File(p) {
 
 // Lists the .php files of a directory that belong in production.
 //
-// Reading the directory replaces the fixed lists this script used to carry: one
-// of them had already left bootcamp-challenges.php undeployed (20/10/2026).
-// The trade is that a scan can also pick up what must NEVER leave the machine —
-// public/admin holds auth.local.php and seed.local.php, both gitignored — so
-// anything carrying the ".local." marker is dropped.
-function deployablePhp(dir) {
-    return fs.readdirSync(dir)
-        .filter(f => f.endsWith(".php") && !f.includes(".local."))
-        .sort();
-}
+// Shared with scripts/staging.js, which assembles the local pre-production
+// webroot: both must ship the same file set, or staging stops being a rehearsal
+// of this deploy. See scripts/lib/deployable-php.js for the rule and why the
+// ".local." marker is excluded.
+const { deployablePhp } = require("./lib/deployable-php");
 
 // ─── SFTP sync ─────────────────────────────────────────────────────────────────
 // Mirrors localDir → remoteDir:
