@@ -14,9 +14,15 @@ de subir a produccion puede ser en local con docker o lo que veas mejor"*.
 Elegida la opción **"Solo Docker local"** en la pregunta de alcance.
 
 Criterio de aceptación: un único comando levanta el sitio completo —HTML
-estático exportado **+** endpoints PHP **+** MySQL **+** panel admin— y las
-páginas con formulario funcionan de punta a punta (POST → fila en la DB → email
+estático exportado **+** endpoints PHP **+** MySQL **+** panel admin— y el
+camino completo funciona de punta a punta (POST → fila en la DB → email
 capturado), sin tocar producción ni enviar un solo correo real.
+
+Alcance real del criterio, corregido tras L10: con el stack en `localhost` eso
+se cumple para los endpoints, el panel admin y cualquier llamada directa, pero
+**no** para el envío de formularios desde el navegador, porque la propia app se
+stubea en un hostname local. Se cumple del todo con la línea de hosts que
+documenta L10.
 
 ### S2 — Fidelidad con producción
 Lo que se prueba en staging tiene que ser lo que se despliega. El webroot se
@@ -169,3 +175,78 @@ el hallazgo. Decisión del usuario.
   estructural; lo más probable es que el build estático cargue más rápido que
   dev y el overlay ya se haya ido al medir. Hipótesis, no verificada.
 - `intro-local` pasó de 6 fallos a 1 al dejar de hardcodear `localhost:3001`.
+
+**L8 — INCIDENTE: la suite e2e escribió en producción (24/11/2026)**
+`tests/e2e/forms.spec.ts:3` tenía `const BASE = "https://yutopias.com"`
+hardcodeado y el `testIgnore` de la config de staging solo excluía
+`*-prod.spec.ts`, así que las dos corridas completas de verificación de esta
+feature **enviaron los formularios reales contra producción**: filas en
+`newsletter_subscribers` (`test+e2e@yutopias.com`, `test@yutopias.com`),
+`bootcamp_leads` (`test+bootcamp@yutopias.com`) y `ebook_leads`
+(`test+ebook@yutopias.com`), más los emails de notificación y de confirmación
+que esos endpoints envían. Las tres tablas tienen UNIQUE por email, así que es
+una fila por dirección, no una por corrida.
+
+Además `tests/e2e/production-audit.spec.ts:10` apunta a
+`https://admin.yutopias.com` por defecto y envía `wrong@email.com` /
+`wrongpassword`: esas corridas gastaron intentos del límite del panel (10 por
+15 min por IP, `public/admin/auth.php:151`).
+
+Lo detectó la verificación independiente, no yo: yo había visto el
+`https://yutopias.com` de `forms.spec.ts:3` en un grep temprano y no saqué la
+consecuencia. Corregido en el mismo lote (L9).
+
+**L9 — Lote de corrección (24/11/2026)**
+1. `scripts/lib/deployable-php.test.mjs`: dependía de `auth.local.php` y
+   `seed.local.php`, que están gitignorados, así que
+   `expect(localFiles.length).toBeGreaterThan(0)` fallaba en cualquier checkout
+   limpio → `npm run verify` rojo → **el workflow de deploy no habría
+   desplegado nunca más**. Comprobado: `git archive HEAD public/admin` trae
+   solo los 8 ficheros versionados. Reescrito con fixture en `os.tmpdir()`.
+2. `playwright.staging.config.ts`: exclusión explícita y comentada de
+   `production-audit` y `export`, además de `*-prod`.
+3. `tests/e2e/forms.spec.ts`: `BASE` respeta `PLAYWRIGHT_BASE_URL` (default
+   intacto) y los 3 tests que esperan el POST se saltan con motivo cuando el
+   host es local (ver L10).
+4. `docker-compose.staging.yml`: los puertos publicados se atan a `127.0.0.1`;
+   estaban en `0.0.0.0` (panel admin con credenciales documentadas y MySQL con
+   contraseña conocida, alcanzables desde la LAN).
+
+**L10 — Hallazgo: la app se stubea a sí misma en localhost (24/11/2026)**
+Los tres formularios de lead no llaman a la API si `location.hostname` es
+`localhost` o `127.0.0.1`: escriben en `localStorage`
+(`FooterNewsletterForm.tsx:29`, `programa/BootcampLeadForm.tsx:53`,
+`resources/EbookLeadForm.tsx:52`). El diagnóstico es más estricto: persiste
+remotamente **solo** si el host termina en `yutopias.com`
+(`src/lib/diagnostic/api.ts:5-11`).
+
+Consecuencia para S1: en `http://localhost:8081` el **navegador** nunca envía
+nada. Los endpoints sí quedan ejercitados (curl y `diagnostic-security`), pero
+el camino navegador→API de formularios y diagnóstico no. Verificado a mano: en
+`http://staging.localhost:8081` el POST sí sale
+(`http://staging.localhost:8081/api/newsletter.php`), lo que confirma que es el
+hostname y nada más.
+
+No se tocó el código de producción para arreglarlo (son 4 ficheros de app y no
+es lo que se pidió). Salida documentada: una línea en el hosts
+(`127.0.0.1  staging.yutopias.com`) y `STAGING_BASE_URL=http://staging.yutopias.com:8081`,
+que satisface los dos checks del cliente a la vez; el vhost ya acepta ese
+origen. El arreglo de fondo sería que esos componentes miren una variable de
+entorno en vez del hostname.
+
+**L11 — Hallazgo de seguridad preexistente (24/11/2026)**
+El gate de origen de los 7 endpoints compara por **prefijo**
+(`strpos($requestOrigin, $o) === 0`, `public/api/diagnostic.php:29`), así que
+`https://yutopias.com.evil.com` —un dominio de un atacante— lo pasa:
+verificado contra el stack, devuelve `200` donde `https://evil.com` devuelve
+`403`. La respuesta sigue llevando `Access-Control-Allow-Origin:
+https://yutopias.com`, así que el navegador no deja al atacante LEER la
+respuesta, pero la petición se ejecuta: inserta la fila y manda el email. Es
+preexistente y ajeno a esta feature (el rewrite del vhost no traduce ese
+origen; lo atiende el gate real). Se reporta.
+
+**L12 — Estado final de `test:e2e:staging` (24/11/2026)**
+84 tests: **66 pasan, 3 se saltan** (los submits stubeados, con motivo) **y 15
+fallan**: 11 de `diagnostic.spec.ts` preexistentes (fallan idénticos contra
+`next dev`), 3 de `locale-switch` por el hallazgo L6 y 1 de
+`intro-local.spec.ts:191` por timing.

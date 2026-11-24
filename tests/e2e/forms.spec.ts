@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 
-const BASE = "https://yutopias.com";
+// These tests SUBMIT real forms: they insert rows and send mail. The default
+// is the live site, which is what the suite was written for, so run it with
+// care; `npm run test:e2e:staging` sets PLAYWRIGHT_BASE_URL to the local
+// pre-production stack, where the rows land in the staging database and the
+// mail is caught by Mailpit.
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "https://yutopias.com";
+
+// On a local hostname the forms never post: they write to localStorage instead
+// (FooterNewsletterForm.tsx:29, programa/BootcampLeadForm.tsx:53,
+// resources/EbookLeadForm.tsx:52). The tests that wait for the POST have
+// nothing to wait for, so they skip rather than fail. To run them against the
+// local pre-production stack, map the staging host to the loopback interface
+// (hosts file: `127.0.0.1  staging.yutopias.com`) and point
+// STAGING_BASE_URL at http://staging.yutopias.com:8081.
+const SUBMIT_STUBBED_BY_CLIENT = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE);
+const SUBMIT_SKIP_REASON =
+  "The client stubs form submits on a local hostname — no POST to assert. " +
+  "See the Staging section of README.md.";
 
 // Los endpoints PHP de producción tienen un gate anti-bot por tiempo: rechazan
 // envíos hechos menos de 1500ms (800ms para ebook) después del `startedAt`
@@ -28,6 +45,7 @@ test.describe("Newsletter footer form", () => {
   });
 
   test("submits successfully with valid data", async ({ page }) => {
+    test.skip(SUBMIT_STUBBED_BY_CLIENT, SUBMIT_SKIP_REASON);
     const footer = page.getByRole("contentinfo");
     await footer.getByPlaceholder(/nombre/i).fill("Test Usuario");
     // El placeholder real es "Tu e-mail" (con guión)
@@ -93,6 +111,7 @@ test.describe("Bootcamp lead form", () => {
   });
 
   test("submits successfully with valid data", async ({ page }) => {
+    test.skip(SUBMIT_STUBBED_BY_CLIENT, SUBMIT_SKIP_REASON);
     await page.locator("#bootcamp-name").fill("Test E2E");
     await page.locator("#bootcamp-email").fill("test+bootcamp@yutopias.com");
     await page.locator("#bootcamp-role").fill("CTO");
@@ -136,6 +155,7 @@ test.describe("Ebook lead form", () => {
   });
 
   test("expands and submits successfully", async ({ page }) => {
+    test.skip(SUBMIT_STUBBED_BY_CLIENT, SUBMIT_SKIP_REASON);
     const form = page.locator('form[name="ebook-subscription"]');
     await form.scrollIntoViewIfNeeded();
 

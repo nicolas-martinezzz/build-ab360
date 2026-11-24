@@ -268,6 +268,15 @@ async function main() {
     log(`   🗄️  MySQL    127.0.0.1:${process.env.STAGING_DB_PORT || "3307"}   (yutopias / staging / ${DB_NAME})`);
     log(`\n   E2E contra staging:  npm run test:e2e:staging`);
     log(`   Apagar:              npm run staging:down`);
+    // The client decides by hostname whether to call the API: the lead forms
+    // write to localStorage on localhost and the diagnostic only persists on a
+    // *.yutopias.com host. Surfaced here because a form that silently does not
+    // post looks like a broken environment.
+    log(`\n   ⚠  En "localhost" los formularios y el diagnóstico NO llaman a la API:`);
+    log(`      el cliente los deriva a localStorage (FooterNewsletterForm.tsx:29,`);
+    log(`      src/lib/diagnostic/api.ts:5). Para probar ese camino, agregá a tu`);
+    log(`      hosts "127.0.0.1  staging.yutopias.com" y entrá por`);
+    log(`      http://staging.yutopias.com:${SITE_PORT}  (ver README, sección Staging).`);
 }
 
 main().catch((err) => {

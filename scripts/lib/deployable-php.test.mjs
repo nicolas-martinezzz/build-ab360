@@ -1,46 +1,70 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const { deployablePhp } = require("./deployable-php.js");
 
-const ADMIN_DIR = path.resolve(import.meta.dirname, "../../public/admin");
-const API_DIR = path.resolve(import.meta.dirname, "../../public/api");
+// The fixture is built here rather than read from public/admin. The two files
+// that prove the rule — auth.local.php and seed.local.php — are gitignored, so
+// a test that reads the real directory passes on a developer machine and fails
+// on a clean checkout, taking `npm run verify` and the deploy that runs it down
+// with it.
+const FIXTURE_FILES = [
+    "api.php",
+    "auth.php",
+    "login.php",
+    // Local-only: auth.local.php replaces the real auth.php with a login
+    // bypass. Shipping it would leave the admin panel open to anyone who finds
+    // the URL, which is why this exclusion exists at all.
+    "auth.local.php",
+    "seed.local.php",
+    ".htaccess",
+    "notes.md",
+];
+
+let fixture;
+
+beforeAll(() => {
+    fixture = fs.mkdtempSync(path.join(os.tmpdir(), "deployable-php-"));
+    for (const name of FIXTURE_FILES) {
+        fs.writeFileSync(path.join(fixture, name), "<?php\n");
+    }
+});
+
+afterAll(() => {
+    fs.rmSync(fixture, { recursive: true, force: true });
+});
 
 describe("deployablePhp", () => {
-    // public/admin/auth.local.php replaces the real auth.php with a login
-    // bypass, and seed.local.php rebuilds a throwaway SQLite database. Shipping
-    // either one would leave the admin panel open to anyone who finds the URL,
-    // so this exclusion is the reason the function exists.
     it("never returns a .local. file", () => {
-        const localFiles = fs
-            .readdirSync(ADMIN_DIR)
-            .filter((f) => f.includes(".local."));
-
-        // Guards the guard: if the local-only files are ever renamed, this test
-        // would otherwise keep passing while asserting nothing.
-        expect(localFiles.length).toBeGreaterThan(0);
-        expect(deployablePhp(ADMIN_DIR)).not.toContain(localFiles[0]);
-        for (const f of localFiles) {
-            expect(deployablePhp(ADMIN_DIR)).not.toContain(f);
-        }
+        const result = deployablePhp(fixture);
+        expect(result).not.toContain("auth.local.php");
+        expect(result).not.toContain("seed.local.php");
     });
 
-    it("returns every other .php file of the directory, sorted", () => {
+    it("returns every other .php file, sorted", () => {
+        expect(deployablePhp(fixture)).toEqual(["api.php", "auth.php", "login.php"]);
+    });
+
+    it("leaves out files that are not .php", () => {
+        const result = deployablePhp(fixture);
+        expect(result).not.toContain(".htaccess");
+        expect(result).not.toContain("notes.md");
+    });
+
+    // Sanity check against the real endpoint directory: every file there is
+    // tracked, so this holds on a clean checkout too.
+    it("returns the whole public/api endpoint set", () => {
+        const apiDir = path.resolve(import.meta.dirname, "../../public/api");
         const expected = fs
-            .readdirSync(API_DIR)
+            .readdirSync(apiDir)
             .filter((f) => f.endsWith(".php"))
             .sort();
 
         expect(expected.length).toBeGreaterThan(0);
-        expect(deployablePhp(API_DIR)).toEqual(expected);
-    });
-
-    it("leaves out files that are not .php", () => {
-        expect(deployablePhp(ADMIN_DIR).every((f) => f.endsWith(".php"))).toBe(true);
-        // .htaccess lives in public/admin and is deployed separately, by name.
-        expect(deployablePhp(ADMIN_DIR)).not.toContain(".htaccess");
+        expect(deployablePhp(apiDir)).toEqual(expected);
     });
 });

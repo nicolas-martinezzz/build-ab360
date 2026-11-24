@@ -13,8 +13,11 @@ services:
       args:
         PHP_VERSION: ${STAGING_PHP_VERSION:-8.2}
     ports:
-      - "${STAGING_SITE_PORT:-8081}:80"
-      - "${STAGING_ADMIN_PORT:-8082}:8080"
+      # Bound to the loopback interface on purpose: the admin vhost serves the
+      # real auth.php with credentials this repository documents, so it has no
+      # business being reachable from the rest of the network.
+      - "127.0.0.1:${STAGING_SITE_PORT:-8081}:80"
+      - "127.0.0.1:${STAGING_ADMIN_PORT:-8082}:8080"
     environment:
       MAIL_RELAY_HOST: mail
       MAIL_RELAY_PORT: 1025
@@ -37,8 +40,9 @@ services:
       MYSQL_USER: yutopias
       MYSQL_PASSWORD: staging
     ports:
-      # Exposed so you can point a GUI client or mysql CLI at the staging data.
-      - "${STAGING_DB_PORT:-3307}:3306"
+      # Loopback only: the password is in this file. Exposed so you can point a
+      # GUI client or the mysql CLI at the staging data.
+      - "127.0.0.1:${STAGING_DB_PORT:-3307}:3306"
     volumes:
       # The schema comes from the very file production is set up with: if that
       # file is wrong or outdated, staging breaks the same way production would.
@@ -58,7 +62,7 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
     ports:
-      - "${STAGING_MAIL_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${STAGING_MAIL_UI_PORT:-8025}:8025"
 
 volumes:
   staging-db:

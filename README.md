@@ -124,7 +124,7 @@ npm run staging         # build, assemble the webroot, start, check
 | `npm run staging:reset` | Wipes the database volume and seeds it again |
 | `npm run staging:logs` | Follows Apache, PHP and MySQL logs |
 | `npm run staging:down` | Stops the stack (keeps the data) |
-| `npm run test:e2e:staging` | Playwright against the stack, `-prod` suites excluded |
+| `npm run test:e2e:staging` | Playwright against the stack (see exclusions below) |
 
 Ports are overridable: `STAGING_SITE_PORT`, `STAGING_ADMIN_PORT`,
 `STAGING_MAIL_UI_PORT`, `STAGING_DB_PORT`. PHP and MySQL versions come from
@@ -153,6 +153,45 @@ Two things differ, both on purpose:
 The database is seeded by `scripts/db-seed-staging.sql` with invented data.
 Production data is never copied into it: those are real leads with real names
 and email addresses.
+
+**Which suites `npm run test:e2e:staging` runs.** It excludes the three that
+reach a remote host: `*-prod` (pinned to the live domain by design),
+`production-audit` (audits production, and submits a wrong password to
+`admin.yutopias.com`, which eats that panel's rate limit) and `export` (needs
+the production API key). Everything else runs against the stack.
+
+### One limit worth knowing: the app stubs itself out on localhost
+
+The client decides by hostname whether to call the API at all. The three lead
+forms write to `localStorage` instead of posting when `location.hostname` is
+`localhost` or `127.0.0.1` (`FooterNewsletterForm.tsx:29`,
+`programa/BootcampLeadForm.tsx:53`, `resources/EbookLeadForm.tsx:52`), and the
+diagnostic persists remotely only on a `*.yutopias.com` host
+(`src/lib/diagnostic/api.ts:5-11`).
+
+So on `http://localhost:8081` the **browser** never submits anything, and the
+tests that assert a submit skip themselves with that reason. The endpoints
+themselves are fully exercised — by `diagnostic-security.spec.ts` and by any
+direct call — so this only affects the browser-level submit path.
+
+To exercise that path too, map the staging host to the loopback interface once
+(add `127.0.0.1  staging.yutopias.com` to your hosts file — needs admin) and
+run:
+
+```bash
+STAGING_BASE_URL=http://staging.yutopias.com:8081 npm run test:e2e:staging
+```
+
+The staging vhost already accepts that origin, and the hostname satisfies both
+client-side checks, so forms and diagnostic then post for real — into the
+staging database, with the mail caught by Mailpit. Browse the same URL manually
+and the forms behave like production.
+
+> **The default Playwright config is not local.** `npx playwright test forms`
+> and `npx playwright test production-audit` target **production**: they insert
+> rows into `newsletter_subscribers`, `bootcamp_leads` and `ebook_leads` and
+> send real email. Run them through `npm run test:e2e:staging`, or set
+> `PLAYWRIGHT_BASE_URL` yourself.
 
 ## Deployment
 
