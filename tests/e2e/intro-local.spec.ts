@@ -4,8 +4,9 @@
  * Run with:
  *   npx playwright test intro-local --project=chromium
  *
- * These tests target localhost:3001 (the baseURL in playwright.config.ts) so
- * they exercise YOUR local build — not production.
+ * These tests target your own build rather than production: the dev server on
+ * localhost:3001 by default, or the local pre-production stack when run with
+ * `npm run test:e2e:staging`.
  *
  * Goal: verify that at NO POINT between navigation and overlay appearance does
  * the user see page content without the overlay covering it.
@@ -19,7 +20,10 @@
 
 import { test, expect, chromium } from "@playwright/test";
 
-const LOCAL = "http://localhost:3001";
+// These tests launch their own browser, so they cannot take the `baseURL`
+// fixture: they read the same variable playwright.staging.config.ts exports,
+// which is how `npm run test:e2e:staging` points them at the Docker stack.
+const LOCAL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3001";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 

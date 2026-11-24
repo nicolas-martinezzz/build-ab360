@@ -62,6 +62,8 @@ See [conventions.md](conventions.md) for naming and component conventions.
 | `npm run lint` | ESLint |
 | `npm run verify` | Full gate: lint, palette, JSON BOM, i18n parity, tests, build |
 | `npm run test:e2e` | Playwright suite |
+| `npm run staging` | Local pre-production stack: build, assemble, start |
+| `npm run test:e2e:staging` | Playwright suite against the staging stack |
 | `npm run deploy` | Build output and PHP endpoints to production |
 | `npm run ship` | Preflight checks, verify, then deploy |
 
@@ -93,6 +95,64 @@ PROD_BASE_URL=https://example.com npx playwright test intro-prod --project=chrom
 Suites ending in `-prod` run against a deployed site rather than localhost.
 They default to production and accept `PROD_BASE_URL` / `ADMIN_BASE_URL` to
 target staging or a preview instead.
+
+`npm run dev` serves the pages but executes no PHP, so anything that posts to
+`public/api` — every form, the diagnostic, the admin panel — can only be tested
+end to end on the staging stack below.
+
+## Staging (local pre-production)
+
+A Docker stack that runs what the server runs: Apache serving the static export
+with the PHP endpoints, MySQL with the production schema, and a mail catcher in
+place of the server's Postfix. Requires Docker Desktop.
+
+```bash
+npm run staging         # build, assemble the webroot, start, check
+```
+
+| | |
+|---|---|
+| Site | http://localhost:8081 |
+| Admin | http://localhost:8082 — `dev@local.com` / `dev123` |
+| Mail | http://localhost:8025 (Mailpit — nothing leaves the machine) |
+| MySQL | `127.0.0.1:3307` — `yutopias` / `staging` / `yutopias_staging` |
+
+| Command | Purpose |
+|---|---|
+| `npm run staging` | Full cycle: `next build`, assemble, start, health checks |
+| `npm run staging:fast` | Same without rebuilding — reuses the current `out/` |
+| `npm run staging:reset` | Wipes the database volume and seeds it again |
+| `npm run staging:logs` | Follows Apache, PHP and MySQL logs |
+| `npm run staging:down` | Stops the stack (keeps the data) |
+| `npm run test:e2e:staging` | Playwright against the stack, `-prod` suites excluded |
+
+Ports are overridable: `STAGING_SITE_PORT`, `STAGING_ADMIN_PORT`,
+`STAGING_MAIL_UI_PORT`, `STAGING_DB_PORT`. PHP and MySQL versions come from
+`STAGING_PHP_VERSION` and `STAGING_MYSQL_VERSION` in
+`docker-compose.staging.yml` — align them with the hosting provider's.
+
+**What makes it a rehearsal and not a different app.** `scripts/staging.js`
+assembles the webroot with the same rules as `scripts/deploy-production.js`
+(both call `scripts/lib/deployable-php.js`, which is what keeps
+`admin/auth.local.php` — a login bypass — out of any webroot), the directory
+layout matches the server's so the PHP resolves `/private` exactly as it does
+there, `public/.htaccess` applies, and the schema is created from the same
+`scripts/db-setup-production.sql` production was set up with.
+
+Two things differ, both on purpose:
+
+- **Origin header.** The endpoints answer 403 to any origin that is not the
+  live domain. The staging vhost translates a `localhost` origin to
+  `https://staging.yutopias.com`, so the PHP running here stays byte-identical
+  to what deploys. A forged origin is *not* translated, which keeps the origin
+  check itself testable.
+- **Mail.** `private/smtp_mailer.php` opens a socket to `127.0.0.1:25`; inside
+  the container that port is forwarded to Mailpit. The mailer is untouched and
+  no message can reach a real inbox.
+
+The database is seeded by `scripts/db-seed-staging.sql` with invented data.
+Production data is never copied into it: those are real leads with real names
+and email addresses.
 
 ## Deployment
 

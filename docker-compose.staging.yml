@@ -1,0 +1,64 @@
+# Local pre-production stack — the production server on your machine:
+# Apache + PHP serving the static export and the PHP endpoints, MySQL with the
+# production schema, and a mail catcher instead of the server's Postfix.
+#
+# Do not run `docker compose up` by hand: the webroot it mounts is assembled by
+# `npm run staging`, which applies the same rules as scripts/deploy-production.js.
+name: ab360-staging
+
+services:
+  web:
+    build:
+      context: ./docker/staging
+      args:
+        PHP_VERSION: ${STAGING_PHP_VERSION:-8.2}
+    ports:
+      - "${STAGING_SITE_PORT:-8081}:80"
+      - "${STAGING_ADMIN_PORT:-8082}:8080"
+    environment:
+      MAIL_RELAY_HOST: mail
+      MAIL_RELAY_PORT: 1025
+    volumes:
+      # Read-only: staging runs the build, it never writes back into the repo.
+      - ./.staging/webroot:/var/www/html:ro
+      - ./.staging/admin:/var/www/admin/httpdocs:ro
+      - ./.staging/private:/var/www/private:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+
+  db:
+    image: mysql:${STAGING_MYSQL_VERSION:-8.0}
+    environment:
+      MYSQL_ROOT_PASSWORD: staging
+      MYSQL_DATABASE: yutopias_staging
+      MYSQL_USER: yutopias
+      MYSQL_PASSWORD: staging
+    ports:
+      # Exposed so you can point a GUI client or mysql CLI at the staging data.
+      - "${STAGING_DB_PORT:-3307}:3306"
+    volumes:
+      # The schema comes from the very file production is set up with: if that
+      # file is wrong or outdated, staging breaks the same way production would.
+      - ./scripts/db-setup-production.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./scripts/db-seed-staging.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - staging-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pstaging"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mail:
+    # Catches every message the endpoints send. Inbox: http://localhost:8025
+    image: axllent/mailpit:v1.21
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "${STAGING_MAIL_UI_PORT:-8025}:8025"
+
+volumes:
+  staging-db:

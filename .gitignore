@@ -2,6 +2,10 @@
 /.next/
 /out/
 /build
+
+# Webroot assembled by scripts/staging.js for the local pre-production stack.
+# Build output, never a source: regenerate it with `npm run staging`.
+/.staging/
 .env*.local
 .env
 .env.*

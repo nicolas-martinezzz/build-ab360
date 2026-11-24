@@ -1,10 +1,13 @@
 /**
  * Security and input-validation tests for the diagnostic PHP backend.
  *
- * These tests hit the real API endpoint on the running dev server
- * (http://localhost:3001/api/diagnostic.php) to verify that the server
- * enforces its own validation rules — rate limiting, CORS, input sanitisation,
- * method restrictions, and required-field checks.
+ * These tests hit the real PHP endpoint to verify that the server enforces its
+ * own validation rules — rate limiting, CORS, input sanitisation, method
+ * restrictions, and required-field checks.
+ *
+ * They need a server that actually executes PHP, which `next dev` does not:
+ * run them against the local pre-production stack with
+ * `npm run staging && npm run test:e2e:staging`.
  *
  * They intentionally send bad or malicious input and assert the server
  * rejects it with the appropriate HTTP status code.
@@ -12,11 +15,21 @@
 
 import { test, expect } from "@playwright/test";
 
-const API = "http://localhost:3001/api/diagnostic.php";
+// Resolved at module load instead of through a fixture: `post()` is shared by
+// every test in this file and threading baseURL into 25 signatures would buy
+// nothing. playwright.staging.config.ts exports PLAYWRIGHT_BASE_URL, the same
+// variable tests/e2e/export.spec.ts already reads.
+const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3001";
+const API = `${BASE}/api/diagnostic.php`;
+
+// A local origin: the staging vhost translates it to the live domain, which is
+// what lets these requests through the endpoint's own origin gate. A forged
+// origin is deliberately NOT translated — see the CORS block below.
+const ORIGIN = BASE;
 
 /* ─── Helper ─────────────────────────────────────────────────────────────── */
 
-async function post(body: unknown, origin = "http://localhost:3001") {
+async function post(body: unknown, origin = ORIGIN) {
   const res = await fetch(API, {
     method: "POST",
     headers: {
@@ -34,17 +47,17 @@ async function post(body: unknown, origin = "http://localhost:3001") {
 
 test.describe("HTTP method enforcement", () => {
   test("GET devuelve 405", async () => {
-    const res = await fetch(API, { method: "GET", headers: { Origin: "http://localhost:3001" } });
+    const res = await fetch(API, { method: "GET", headers: { Origin: ORIGIN } });
     expect(res.status).toBe(405);
   });
 
   test("PUT devuelve 405", async () => {
-    const res = await fetch(API, { method: "PUT", headers: { Origin: "http://localhost:3001" } });
+    const res = await fetch(API, { method: "PUT", headers: { Origin: ORIGIN } });
     expect(res.status).toBe(405);
   });
 
   test("DELETE devuelve 405", async () => {
-    const res = await fetch(API, { method: "DELETE", headers: { Origin: "http://localhost:3001" } });
+    const res = await fetch(API, { method: "DELETE", headers: { Origin: ORIGIN } });
     expect(res.status).toBe(405);
   });
 
@@ -52,7 +65,7 @@ test.describe("HTTP method enforcement", () => {
     const res = await fetch(API, {
       method: "OPTIONS",
       headers: {
-        "Origin": "http://localhost:3001",
+        "Origin": ORIGIN,
         "Access-Control-Request-Method": "POST",
       },
     });
@@ -86,7 +99,7 @@ test.describe("Payload vacío o malformado", () => {
   test("body vacío devuelve 400", async () => {
     const res = await fetch(API, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Origin": "http://localhost:3001" },
+      headers: { "Content-Type": "application/json", "Origin": ORIGIN },
       body: "",
     });
     expect(res.status).toBe(400);
@@ -95,7 +108,7 @@ test.describe("Payload vacío o malformado", () => {
   test("JSON inválido devuelve 400", async () => {
     const res = await fetch(API, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Origin": "http://localhost:3001" },
+      headers: { "Content-Type": "application/json", "Origin": ORIGIN },
       body: "{ not valid json",
     });
     expect(res.status).toBe(400);
