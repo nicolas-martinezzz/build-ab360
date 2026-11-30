@@ -94,7 +94,7 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 | T3 | S1 S2 S3 | delegada (paralelo a T5) | en curso | |
 | T4 | S1 S4-A S4-C | inline | hecho (PHP) | 17 pruebas de render; integración con el cascarón en T6 |
 | T5 | S1 S4-B S4-C | delegada (paralelo a T3) | en curso | |
-| T6 | S1–S4 | inline | pendiente | |
+| T6 | S1–S4 | inline | en curso | ee88be8 (esquema + config staging), 42bc523, cdaad57; e2e escrito, pendiente de correr |
 
 - **T1** esquema `content_*`, migración idempotente desde el panel, siembra de
   los 5 contenidos actuales (publicados) y del artículo nuevo (borrador),
@@ -147,3 +147,16 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 - **L7** ruta: T3 (editor del panel) y T5 (Next) van a dos escritores en
   paralelo (superficies disjuntas, varios minutos cada una) y por el respaldo
   de contexto; el padre hace T6 y la revisión.
+- **L8** (30/11/2026) la sesión anterior terminó con los dos escritores a
+  medias: T3 sin ningún cambio en `index.php`; T5 con tarjetas, cuadrícula,
+  mensajes, pruebas y `src/lib/resources/`. Ambos se retoman desde su
+  transcripción. Mientras tanto, del padre: `ee88be8` (tablas `content_*` en
+  `db-setup-production.sql` con prueba de que coinciden con la librería;
+  `site_base_url` en la config de staging), `42bc523` y `cdaad57`.
+- **L9** puesta en marcha: el panel crea y siembra las tablas la primera vez
+  que se abre la sección, como hacía el `articles_init` anterior. Entre el
+  deploy y esa primera visita las páginas de artículo responden **503 con
+  Retry-After** y no 404 (RED observado en la prueba antes del cambio), para
+  que los buscadores no las den por borradas. No se toca el orden del script
+  de deploy. Paso documentado en el README: tras desplegar, abrir la sección
+  una vez.
