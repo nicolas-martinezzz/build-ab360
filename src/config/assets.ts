@@ -4,7 +4,6 @@ export const SITE_ASSETS = {
     logo: "/images/branding/yutopias-systems-wordmark.png",
   },
   home: {
-    heroBackgroundGif: "/images/home/yutopias-hero-background.gif",
     heroBackgroundWebm: "/videos/hero-background.webm",
     heroBackgroundMp4: "/videos/hero-background.mp4",
     partnersCtaLounge: "/images/home/partners-cta-lounge.jpg",

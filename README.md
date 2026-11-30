@@ -60,7 +60,8 @@ See [conventions.md](conventions.md) for naming and component conventions.
 | `npm run build` | Production build into `out/` |
 | `npm test` | Unit tests |
 | `npm run lint` | ESLint |
-| `npm run verify` | Full gate: lint, palette, JSON BOM, i18n parity, tests, build |
+| `npm run verify` | Full gate: lint, palette, JSON BOM, i18n parity, tests, build, asset weight |
+| `npm run check:asset-weight` | After a build: fails if a page references an image over 3 MB, a video over 10 MB or a PDF over 25 MB |
 | `npm run test:e2e` | Playwright suite |
 | `npm run staging` | Local pre-production stack: build, assemble, start |
 | `npm run test:e2e:staging` | Playwright suite against the staging stack |

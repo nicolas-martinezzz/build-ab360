@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { HeroBackdropGif } from "@/components/sections/home/HeroBackdropGif";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { MediaBackdrop } from "@/components/ui/MediaBackdrop";
 import { SectionContainer } from "@/components/ui/SectionContainer";
@@ -18,15 +19,8 @@ export const SolutionHeroSection = async () => {
           aria-hidden
           className="absolute inset-0 hidden bg-gradient-to-br from-surface-bg via-surface-bg to-green-900/40 motion-reduce:block"
         />
-        {/* eslint-disable-next-line @next/next/no-img-element -- animated GIF hero backdrop */}
-        <img
-          alt=""
-          aria-hidden
-          className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
-          decoding="async"
-          fetchPriority="high"
-          src={SITE_ASSETS.home.heroBackgroundGif}
-        />
+        {/* The home hero's footage as video: the 96 MB GIF it replaces was preloaded by every page that links here. */}
+        <HeroBackdropGif mp4={SITE_ASSETS.home.heroBackgroundMp4} webm={SITE_ASSETS.home.heroBackgroundWebm} />
         <MediaBackdrop opacity={0.8} />
       </div>
 
