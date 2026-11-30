@@ -17,6 +17,7 @@ $csrf      = csrfToken();
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@31.3.2/dist/ag-grid-community.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
 
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -621,6 +622,8 @@ $csrf      = csrfToken();
     .ce-block-name { font-size:13px; font-weight:600; color:var(--text); }
     .ce-block-actions { margin-left:auto; display:flex; gap:4px; }
     .ce-block .btn-icon { width:32px; height:32px; font-size:15px; }
+    .ce-block .ce-drag { cursor:grab; touch-action:none; }
+    .ce-block.sortable-ghost { opacity:.4; }
     .ce-block .btn-icon[disabled] { opacity:.35; cursor:not-allowed; }
     .ce-subrow { border:1px solid var(--border-2); border-radius:var(--radius); padding:10px; display:flex; flex-direction:column; gap:8px; }
     .ce-subrow legend { font-size:11px; font-weight:600; color:var(--text-2); padding:0 4px; }
@@ -2711,6 +2714,18 @@ function ceSelectLocale(loc) {
   panel.replaceChildren(...frag);
   ceRenderLocaleNote();
   ceRenderBlocks();
+  // Drag to reorder; the arrow buttons stay for the keyboard. Without the
+  // library (CDN blocked) the panel simply has no handles.
+  if (window.Sortable) {
+    Sortable.create(blocksBox, { handle: ".ce-drag", animation: 150, forceFallback: true, onEnd: ev => {
+      if (ev.oldIndex === ev.newIndex) return;
+      const arr = ceBlocksArr();
+      arr.splice(ev.newIndex, 0, arr.splice(ev.oldIndex, 1)[0]);
+      ceRenderBlocks();
+      ceChanged();
+      ceAnnounce(`Bloque movido a la posición ${ev.newIndex + 1} de ${arr.length}.`);
+    } });
+  }
 }
 
 function ceRenderLocaleNote() {
@@ -2807,6 +2822,8 @@ function ceRenderBlocks() {
       "aria-label": `${label}: ${def.name} (bloque ${i + 1})`, onclick: fn, disabled }, ceEl("span", { "aria-hidden": "true", text: glyph }));
     const card = ceEl("article", { class: "ce-block", "aria-label": `Bloque ${i + 1}: ${def.name}` },
       ceEl("div", { class: "ce-block-head" },
+        window.Sortable ? ceEl("button", { class: "btn-icon ce-drag", type: "button", title: "Arrastra para mover",
+          "aria-label": "Arrastrar para mover el bloque" }, ceEl("span", { "aria-hidden": "true", text: "⠿" })) : null,
         ceEl("span", { class: "ce-block-name", text: `${i + 1}. ${def.name}` }),
         ceEl("div", { class: "ce-block-actions" },
           iconBtn("up", "", "↑", "Subir", () => ceMoveBlock(i, -1), i === 0),

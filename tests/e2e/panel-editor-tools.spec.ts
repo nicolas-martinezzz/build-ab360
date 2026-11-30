@@ -151,3 +151,65 @@ test("each language tab is spell-checked in its own language", async () => {
   await admin.getByRole("button", { name: "Cerrar el editor" }).click();
   await expect(admin.locator("#ce-dialog")).toBeHidden();
 });
+
+test("drag and drop: dragging a block's handle reorders the blocks, and the arrows still work", async () => {
+  const dragSlug = `e2e-arrastrar-${Date.now()}`;
+  const made = await call("content_save", {
+    method: "POST",
+    data: {
+      slug: dragSlug,
+      type: "article",
+      status: "draft",
+      published_at: "2026-11-30",
+      translations: {
+        es: {
+          title: "Arrastrar",
+          blocks: ["A", "B", "C"].map((text) => ({ type: "paragraph", text })),
+        },
+      },
+    },
+  });
+  expect(made.status, JSON.stringify(made.json)).toBe(200);
+  const dragId = Number(made.json.id);
+  try {
+    // Tall enough for the three cards, so both handles are on screen at once.
+    await admin.setViewportSize({ width: 1280, height: 1800 });
+    await admin.goto(`${ADMIN}/index.php`);
+    await admin.locator('.nav-item[data-section="contenido"]').click();
+    await admin.getByRole("button", { name: "Editar Arrastrar" }).click();
+    const texts = admin.locator("#ce-blocks .ce-block textarea");
+    const values = () => texts.evaluateAll((els) => els.map((el) => (el as HTMLTextAreaElement).value));
+    await expect(texts).toHaveCount(3);
+    await expect.poll(values).toEqual(["A", "B", "C"]);
+
+    // Drag C's handle above A (Sortable runs on mouse events here, not native drag).
+    const handles = admin.getByRole("button", { name: "Arrastrar para mover el bloque" });
+    await expect(handles).toHaveCount(3);
+    await handles.nth(2).scrollIntoViewIfNeeded();
+    const from = (await handles.nth(2).boundingBox())!;
+    const to = (await handles.nth(0).boundingBox())!;
+    await admin.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await admin.mouse.down();
+    await admin.mouse.move(from.x + from.width / 2, from.y - 20, { steps: 5 });
+    await admin.mouse.move(to.x + to.width / 2, to.y - 10, { steps: 15 });
+    await admin.mouse.move(to.x + to.width / 2, to.y - 4, { steps: 5 });
+    await admin.mouse.up();
+
+    await expect.poll(values).toEqual(["C", "A", "B"]);
+    await expect(admin.locator("#ce-state")).toHaveText("Cambios sin guardar");
+
+    await admin.locator('#ce-foot [data-act="save"]').click();
+    await expect(admin.locator("#ce-state")).toHaveText("Guardado");
+    const stored = await call("content_get", { query: { id: String(dragId) } });
+    const blocks = (stored.json.data as { translations: { es: { blocks: { text: string }[] } } }).translations.es.blocks;
+    expect(blocks.map((b) => b.text)).toEqual(["C", "A", "B"]);
+
+    // Previous behaviour: the arrows still move a block.
+    await admin.getByRole("button", { name: "Subir: Párrafo (bloque 3)" }).click();
+    await expect.poll(values).toEqual(["C", "B", "A"]);
+
+    await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  } finally {
+    await call("content_delete", { method: "POST", data: { id: dragId } });
+  }
+});
