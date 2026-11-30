@@ -2555,7 +2555,7 @@ function ceBuild() {
   typeSel.addEventListener("change", () => { it.type = typeSel.value; ceBuildTypeVisibility(); ceUpdateTabs(); ceTouch(); ceRenderLocaleNote(); });
   const typeGroup = ceEl("div", { class: "form-group" }, ceEl("label", { class: "form-label", for: "ce-type", text: "Tipo de contenido" }), typeSel);
 
-  const slugGroup = ceField({ label: "Dirección en la web", id: "ce-slug", value: it.slug, placeholder: "nadie-transforma-el-sector-solo",
+  const slugGroup = ceField({ label: "Dirección en la web", id: "ce-slug", value: it.slug,
     onInput: (v) => { CE.slugTouched = true; it.slug = v; ceUpdateSlugInfo(); ceTouch(); }, attrs: { autocomplete: "off", spellcheck: "false" } });
   slugGroup.append(ceEl("span", { class: "ce-help", id: "ce-slug-url" }), ceEl("span", { class: "ce-warnline", id: "ce-slug-warn" }));
 
@@ -2624,7 +2624,10 @@ function ceUpdateSlugInfo() {
   const it = CE.item;
   const url = document.getElementById("ce-slug-url");
   if (!url) return;
-  url.textContent = `Dirección completa: ${ceSiteBase}/es/resources/${it.slug || "…"}/`;
+  url.textContent = it.slug ? `Dirección completa: ${ceSiteBase}/es/resources/${it.slug}/`
+    // Typing in the field stops it from following the title.
+    : CE.slugTouched ? "Escribe la dirección: letras minúsculas, números y guiones."
+    : "Se rellena sola al escribir el título.";
   const warn = document.getElementById("ce-slug-warn");
   if (it.status === "published" && it.id) {
     warn.textContent = it.slug !== CE.originalSlug

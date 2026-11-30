@@ -157,6 +157,28 @@ test("a new article can be saved as a draft before anything is typed", async () 
   await expect(admin.locator("#ce-dialog")).toBeHidden();
 });
 
+test("a new article's address field starts empty and says it fills in from the title", async () => {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.locator("#btn-new-article").click();
+  const slug = admin.locator("#ce-slug");
+  const help = admin.locator("#ce-slug-url");
+  await expect(slug).toHaveValue("");
+  // No example inside the field: an existing article's address looked filled in.
+  expect(await slug.getAttribute("placeholder")).toBeNull();
+  await expect(help).toHaveText("Se rellena sola al escribir el título.");
+
+  await admin.locator("#ce-dialog").getByLabel("Título", { exact: true }).first().fill("Prueba de dirección");
+  await expect(slug).toHaveValue("prueba-de-direccion");
+  await expect(help).toContainText("/es/resources/prueba-de-direccion/");
+  // Once edited by hand it no longer follows the title.
+  await slug.fill("");
+  await expect(help).toHaveText("Escribe la dirección: letras minúsculas, números y guiones.");
+
+  await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  await expect(admin.locator("#ce-dialog")).toBeHidden();
+});
+
 test("a published article comes from the server with its content and SEO tags", async ({ request }) => {
   const res = await request.get(`/es/resources/${PUBLISHED}/`);
   expect(res.status()).toBe(200);
