@@ -91,10 +91,10 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 |----|-------|------|--------|-----------|
 | T1 | S1 S2 S3 S4-B | inline | hecho | 22 pruebas PHP; RED por mutación (slug repetido) |
 | T2 | S1 | inline | hecho | pruebas de subida; RED por mutación (SVG aceptado) |
-| T3 | S1 S2 S3 | delegada (paralelo a T5) | en curso | |
+| T3 | S1 S2 S3 | delegada (paralelo a T5) | hecho | 8587d13; probado por el escritor con Playwright sobre SQLite y por el e2e de staging |
 | T4 | S1 S4-A S4-C | inline | hecho (PHP) | 17 pruebas de render; integración con el cascarón en T6 |
-| T5 | S1 S4-B S4-C | delegada (paralelo a T3) | en curso | |
-| T6 | S1–S4 | inline | en curso | ee88be8 (esquema + config staging), 42bc523, cdaad57; e2e escrito, pendiente de correr |
+| T5 | S1 S4-B S4-C | delegada (paralelo a T3) | hecho | 0a807bb, afa1bcf; RED/GREEN de vitest (208) |
+| T6 | S1–S4 | inline | hecho, falta el verificador | de7a363; e2e staging 11/11; `verify` exit 0; paridad 205/205 |
 
 - **T1** esquema `content_*`, migración idempotente desde el panel, siembra de
   los 5 contenidos actuales (publicados) y del artículo nuevo (borrador),
@@ -160,3 +160,30 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
   que los buscadores no las den por borradas. No se toca el orden del script
   de deploy. Paso documentado en el README: tras desplegar, abrir la sección
   una vez.
+- **L10** incidente de commits: con los escritores trabajando en el mismo árbol,
+  el `git add` + `git commit` del documento arrastró el borrado de
+  `src/content/articles` que uno de ellos había dejado en el índice (`227abc5`,
+  que no compilaba). Rehecho sin perder nada (`c7c9ee8`: sólo el documento).
+  Desde ahí, commits con rutas explícitas.
+- **L11** T5 (escritor) terminado. Correcciones del padre: el escape de `<` del
+  script de etiquetas no escapaba nada (`"<"` en JS es el propio `<`); el
+  PHP dependía del orden de los atributos de ese script (prueba RED → arreglo,
+  `afa1bcf`); y **tras hidratar, Next volvía a poner el título del cascarón**
+  ("Recursos | AB360 | …") encima del del artículo — lo detectó el e2e de
+  staging; prueba unitaria RED y guarda con MutationObserver mientras la página
+  está montada. `robots.txt` permite `/api/resources.php` para que los
+  rastreadores que renderizan vean el listado. `0a807bb`.
+- **L12** T3 (escritor) terminado, `8587d13`: lista con estado, idiomas y
+  problemas; editor completo con los 15 bloques; subidas por trozos con
+  reducción de imágenes; biblioteca; vista previa. El e2e de staging añade el
+  flujo del editor (abrir el borrador, publicar, despublicar). `de7a363`.
+- **L13** verificación: `npm run verify` exit 0 (lint sin errores, paleta, BOM,
+  paridad 1020 claves, 208 unitarias estables en 3 corridas, 42 PHP, build);
+  e2e `resources-cms` 11/11 contra Apache + MySQL reales; diferencial de
+  contenido: los 205 textos de los 5 contenidos migrados aparecen en las 15
+  páginas nuevas (es/en/ca). Suite completa de staging: 14 fallos **previos y
+  ajenos** a esta funcionalidad — 11 de `diagnostic.spec.ts` buscan la clase
+  `bg-[#127334]`, eliminada el 19/05 en `604a6e9`; 3 de `locale-switch.spec.ts`
+  fallan por 404 de la precarga RSC en todas las páginas (Next pide
+  `__next.$d$locale.!KHNpdGUp.programa.txt` y la build escribe
+  `__next.$d$locale/!KHNpdGUp.txt`). Verificador independiente lanzado.
