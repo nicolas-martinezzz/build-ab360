@@ -187,3 +187,18 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
   fallan por 404 de la precarga RSC en todas las páginas (Next pide
   `__next.$d$locale.!KHNpdGUp.programa.txt` y la build escribe
   `__next.$d$locale/!KHNpdGUp.txt`). Verificador independiente lanzado.
+- **L14** verificador independiente: S1, S2, S3, S4-A (salvo B1), S4-B y S4-C
+  **cumplidos**, con sondas propias: API del panel sin sesión → 302, sin CSRF
+  → 403; reglas de publicación; borradores invisibles sin token, con token
+  ajeno o caducado; subidas (SVG, hash, tamaños, trozos, ids ajenos); XSS en
+  todos los campos y bloques; CORS; rutas privadas; siembra idempotente.
+  **B1 (bloqueante)**: en las páginas de artículo el selector de idioma
+  apuntaba a `/{locale}/resources/__shell__/` → 404. Arreglado en `11025b3`
+  (pruebas RED → GREEN en PHP y vitest; e2e 12/12): el PHP corrige esos
+  enlaces en el HTML del servidor y los selectores toman el slug real con
+  carga completa; el resto de páginas conserva sus enlaces, fijado por prueba.
+  Avisos sin corrección: el borrador sembrado lleva la fecha de hoy (hay que
+  poner la real antes de publicar); no hay acción para borrar archivos de la
+  biblioteca; dos primeras visitas simultáneas podrían dar un error una vez;
+  un PNG con basura detrás se acepta como PNG (servido con `nosniff`).
+  Recomprobación de B1 en curso.
