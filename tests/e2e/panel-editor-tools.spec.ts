@@ -132,3 +132,22 @@ test("version history: an item that was never changed has an empty list, and a m
     await call("content_delete", { method: "POST", data: { id: freshId } });
   }
 });
+
+test("each language tab is spell-checked in its own language", async () => {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.locator("#btn-new-article").click();
+  const panel = admin.locator("#ce-panel");
+  for (const lang of ["es", "en", "ca"]) {
+    await admin.locator(`#ce-tab-${lang}`).click();
+    await expect(panel).toHaveAttribute("lang", lang);
+    // A one-line field too: some browsers only check multi-line ones by default.
+    const title = panel.getByLabel("Título", { exact: true });
+    expect(await title.evaluate((el) => [(el as HTMLInputElement).spellcheck, el.closest("[lang]")?.getAttribute("lang")]))
+      .toEqual([true, lang]);
+  }
+  // The address is not prose: it stays out of the spell-checker.
+  expect(await admin.locator("#ce-slug").evaluate((el) => (el as HTMLInputElement).spellcheck)).toBe(false);
+  await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  await expect(admin.locator("#ce-dialog")).toBeHidden();
+});

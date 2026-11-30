@@ -2672,6 +2672,10 @@ function ceSelectLocale(loc) {
   const it = CE.item;
   const tr = it.translations[loc];
   const panel = document.getElementById("ce-panel");
+  // The browser's spell-checker follows the language of the tab being written,
+  // one-line fields included (some browsers only check multi-line ones).
+  panel.lang = loc;
+  panel.spellcheck = true;
   const frag = [];
 
   if (loc !== "es") {
