@@ -272,3 +272,12 @@ test("media: a short chunk and an oversized file are refused", function () {
         "name" => "big.jpg", "size" => CONTENT_MAX_IMAGE_BYTES + 1, "kind" => "image", "sha256" => str_repeat("d", 64),
     ]));
 });
+
+test("schema: scripts/db-setup-production.sql carries the same content_* tables as the library", function () {
+    $sql = (string)file_get_contents(__DIR__ . "/../db-setup-production.sql");
+    $normalize = static fn(string $s): string => trim((string)preg_replace('/\s+/', " ", $s));
+    preg_match_all('/CREATE TABLE IF NOT EXISTS content_[a-z_]+ \(.*?\) ENGINE=[^;]+;/s', $sql, $m);
+    $fromFile = array_map(static fn($s) => $normalize(rtrim($s, ";")), $m[0]);
+    $fromLib = array_map($normalize, contentSchemaStatements(false));
+    expectSame($fromLib, $fromFile);
+});

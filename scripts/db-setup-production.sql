@@ -294,3 +294,94 @@ CREATE TABLE IF NOT EXISTS bootcamp_challenges (
     KEY idx_bc_email      (email),
     KEY idx_bc_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ─── Artículos y eBooks gestionados desde el panel (30/11/2026) ───────────
+-- Ver odd/tasks/resources-cms.md. El panel crea estas tablas por sí mismo la
+-- primera vez que se abre la sección "Artículos & eBooks"
+-- (contentEnsureSchema en public/admin/content-lib.php) y las siembra una vez
+-- con el contenido que la web tenía en código. Se documentan aquí para que el
+-- esquema completo viva en un solo sitio; scripts/php-tests comprueba que
+-- este bloque y la librería dicen lo mismo.
+--
+-- Los archivos subidos (imágenes, PDF) se guardan en content_media_chunks en
+-- trozos de 1 MB: ningún deploy los puede borrar.
+
+CREATE TABLE IF NOT EXISTS content_meta (
+    k VARCHAR(64) NOT NULL,
+    v VARCHAR(255) NOT NULL,
+    PRIMARY KEY (k)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_items (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    slug VARCHAR(120) NOT NULL,
+    type ENUM('article','ebook') NOT NULL DEFAULT 'article',
+    status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+    published_at DATE NOT NULL,
+    reading_time_min SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    categories VARCHAR(255) NOT NULL DEFAULT '[]',
+    featured TINYINT(1) NOT NULL DEFAULT 0,
+    sort_order SMALLINT NOT NULL DEFAULT 0,
+    cover_src VARCHAR(255) NOT NULL DEFAULT '',
+    pdf_src VARCHAR(255) NOT NULL DEFAULT '',
+    author_name VARCHAR(120) NOT NULL DEFAULT '',
+    author_role VARCHAR(120) NOT NULL DEFAULT '',
+    author_photo VARCHAR(255) NOT NULL DEFAULT '',
+    author_linkedin VARCHAR(255) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_content_slug (slug),
+    KEY idx_content_status (status, type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_translations (
+    item_id BIGINT UNSIGNED NOT NULL,
+    locale ENUM('es','en','ca') NOT NULL,
+    title VARCHAR(300) NOT NULL DEFAULT '',
+    kicker VARCHAR(160) NOT NULL DEFAULT '',
+    excerpt TEXT NOT NULL,
+    seo_title VARCHAR(300) NOT NULL DEFAULT '',
+    seo_description VARCHAR(500) NOT NULL DEFAULT '',
+    cover_alt VARCHAR(300) NOT NULL DEFAULT '',
+    cover_caption VARCHAR(500) NOT NULL DEFAULT '',
+    blocks MEDIUMTEXT NOT NULL,
+    PRIMARY KEY (item_id, locale),
+    CONSTRAINT fk_content_tr_item FOREIGN KEY (item_id)
+        REFERENCES content_items (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_media (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    hash CHAR(64) NOT NULL,
+    kind ENUM('image','pdf') NOT NULL,
+    mime VARCHAR(64) NOT NULL DEFAULT '',
+    ext VARCHAR(8) NOT NULL DEFAULT '',
+    size_bytes INT UNSIGNED NOT NULL,
+    width SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    height SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    original_name VARCHAR(255) NOT NULL DEFAULT '',
+    complete TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_content_media_hash (hash, complete)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_media_chunks (
+    media_id BIGINT UNSIGNED NOT NULL,
+    seq INT UNSIGNED NOT NULL,
+    data MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (media_id, seq),
+    CONSTRAINT fk_content_chunk_media FOREIGN KEY (media_id)
+        REFERENCES content_media (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_previews (
+    token CHAR(64) NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    expires_at DATETIME NOT NULL,
+    PRIMARY KEY (token),
+    KEY idx_content_preview_item (item_id),
+    CONSTRAINT fk_content_preview_item FOREIGN KEY (item_id)
+        REFERENCES content_items (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
