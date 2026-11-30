@@ -46,6 +46,34 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 - **Supuesto C**: título, descripción, canonical, hreflang, Open Graph y JSON-LD
   de cada artículo salen en el HTML del servidor (LinkedIn no ejecuta JS).
 
+### S5 — Arreglos tras la prueba manual del panel (L16–L18)
+El usuario respondió *"si"* a *"¿Arreglo los puntos 1, 2 y 3 del panel?"*, sobre
+estos puntos, citados tal cual:
+
+1. *"**Al publicar no se ve bien la confirmación.** Si estás más abajo en el
+   editor, el aviso «Contenido publicado» queda arriba, fuera de la vista.
+   Además, en el lugar de «Publicar» aparece «Guardar cambios». Desde tu
+   navegador hubo 9 guardados en 3 segundos a las 14:27, así que parece que
+   pulsaste varias veces. No rompe nada, porque guarda lo mismo, pero confunde."*
+2. *"**Cada «Vista previa» pasa por la animación de entrada de la web.** Como se
+   abre en una pestaña nueva, primero sale la pantalla negra y se descarga un GIF
+   de 96 MB antes de mostrar el artículo."*
+3. *"**Un detalle del formulario:** en un artículo nuevo, el campo «Dirección en
+   la web» muestra en gris `nadie-transforma-el-sector-solo` como ejemplo. Parece
+   que ya está relleno."*
+
+Aceptación:
+- **S5.1**: tras «Publicar», «Guardar cambios», «Guardar borrador» o
+  «Despublicar», el resultado se lee junto a los botones, esté como esté
+  desplazado el editor. Mientras no haya cambios, el botón de guardar está
+  desactivado: un segundo clic donde estaba «Publicar» no vuelve a guardar. Un
+  contenido nuevo se puede guardar como antes.
+- **S5.2**: la vista previa abre directamente en el artículo, sin la animación de
+  entrada. La primera visita normal a la web conserva la animación. El GIF de
+  96 MB queda fuera: no lo provoca la vista previa (L18).
+- **S5.3**: en un contenido nuevo, el campo de la dirección está vacío, sin un
+  ejemplo dentro, y debajo explica que se rellena sola con el título.
+
 ## Diseño (decidido en L3)
 
 - **Fuente única**: tablas nuevas `content_*` en la MySQL compartida. Las tablas
@@ -95,6 +123,9 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 | T4 | S1 S4-A S4-C | inline | hecho (PHP) | 17 pruebas de render; integración con el cascarón en T6 |
 | T5 | S1 S4-B S4-C | delegada (paralelo a T3) | hecho | 0a807bb, afa1bcf; RED/GREEN de vitest (208) |
 | T6 | S1–S4 | inline | hecho | de7a363, 11025b3; e2e staging 12/12; `verify` exit 0; paridad 205/205; verificador: S1–S4 cumplidos |
+| T7 | S5.1 | inline | hecho | 8e7cbb5; RED: no existía `#ce-foot-msg` → GREEN; e2e resources-cms 13/13 |
+| T8 | S5.2 | inline | hecho | e709ea1; RED: la intro aparecía en la vista previa → GREEN; la primera visita sigue con intro (prueba) |
+| T9 | S5.3 | inline | hecho | 1499d6d; RED: placeholder `nadie-transforma-el-sector-solo` → GREEN |
 
 - **T1** esquema `content_*`, migración idempotente desde el panel, siembra de
   los 5 contenidos actuales (publicados) y del artículo nuevo (borrador),
@@ -110,6 +141,14 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
   del eBook con su PDF, sitemap/robots, i18n, retirar `src/content/articles`.
 - **T6** staging (config, semilla), pruebas e2e del flujo completo, pruebas PHP
   por CLI, documentación.
+- **T7** pie del editor: resultado de la acción junto a los botones y guardar
+  desactivado sin cambios. La suite e2e guarda y restaura el estado en que
+  encontró el artículo nuevo. Risk: item 3 (el pie lo usan todos los flujos de
+  guardado).
+- **T8** el arranque del escudo de la intro marca la intro como vista en las
+  vistas previas. Risk: item 3 (script compartido por todas las páginas).
+- **T9** campo de la dirección sin ejemplo, con ayuda debajo. Risk: item 3
+  (`ceUpdateSlugInfo` se usa con todos los contenidos).
 
 ## Log
 
@@ -208,3 +247,36 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
   Tras desplegar, abrir una vez la sección "Artículos & eBooks" del panel para
   crear y sembrar las tablas; hasta entonces las páginas de artículo dan 503.
   El artículo nuevo queda en borrador: falta poner la fecha real y publicarlo.
+- **L16** (30/11/2026) el usuario, tras *"levanta el entorno local para
+  probar"*: *"haz los tests tu"*. `npm run verify` exit 0 (210 vitest, 43 PHP,
+  build). Recorrido por el panel y la web con Playwright, en dos pasadas: todo
+  el flujo funciona (borrador, vista previa sin indexar, publicar al momento,
+  listado, sitemap, SEO, móvil, artículo y eBook desde cero, portada reducida a
+  2400 px, descarga del PDF, honeypot, despublicar, eliminar). Los 6 fallos de la
+  primera pasada eran del script: el usuario ya había publicado el artículo con
+  fecha 01/12/2026 y el script lo devolvió a borrador; se restauró. Contenidos y
+  archivos de prueba borrados. El e2e de staging no se repitió: da por hecho el
+  borrador y su `afterAll` lo despublicaría. Hallazgos: los tres puntos de S5,
+  que la fecha no programa la publicación y el GIF de 96 MB.
+- **L17** (30/11/2026) el usuario: *"si"* → S5, T7–T9.
+- **L18** corrección de diagnóstico: el GIF de 96 MB no viene de la vista previa
+  ni de la intro. `SolutionHeroSection` usa `<img fetchPriority="high">` y React
+  deja la precarga (`:HL[".../yutopias-hero-background.gif","image",...]`) en
+  `out/es/solution/__next._tree.txt`, que todas las páginas precargan por el
+  enlace del menú. S5.2 se limita a la animación; el GIF queda para que decida
+  el usuario.
+- **L19** T7 (`8e7cbb5`), T9 (`1499d6d`) y T8 (`e709ea1`) hechos, cada uno con
+  su prueba e2e en RED antes del cambio y en GREEN después. La primera versión
+  de la prueba de T8 pasaba sin el arreglo: la intro se cierra sola a los ~4,7 s
+  y la prueba miraba después de `networkidle`. Ahora registra si la intro
+  aparece en algún momento, y así dio RED. La suite e2e guarda y restaura el
+  estado del artículo nuevo, que el usuario tiene publicado con fecha
+  2026-12-01. `intro-local.spec.ts` › "capture frames during load" falla 3/3
+  con el script nuevo y 3/3 con el viejo (prueba diferencial sobre
+  `.staging/webroot/es/index.html`): es un fallo previo, no una regresión.
+  Espera a `networkidle` con la CPU ×4 y la intro ya se ha cerrado.
+- **L20** (30/11/2026) el usuario, durante T7: *"busquemos si hay herramientas
+  open source que podamos integrar al panel para facilitar su uso a los agentes
+  que lo usaran"*, y después: *"agentes digo personas que usaran"*.
+  Investigación de solo lectura, sin cambios de código; el resultado se le
+  entregó al usuario.
