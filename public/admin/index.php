@@ -2422,6 +2422,7 @@ function ceRenderFooter() {
     // the form may be scrolled out of view.
     CE.footMsg ? ceEl("span", { class: "ce-foot-msg " + CE.footMsg.kind, id: "ce-foot-msg", text: CE.footMsg.text }) : null,
     btn("preview", "btn-edit", "Vista previa", cePreview),
+    it.id ? btn("history", "btn-edit", "Historial", ceOpenHistory) : null,
     published ? ceEl("button", { class: "btn-edit", type: "button", "data-act": "web", text: "Ver en la web", onclick: ceViewOnWeb, disabled: dis }) : null,
     published ? btn("unpublish", "btn-edit", "Despublicar", ceUnpublish) : null,
     save,
@@ -2975,6 +2976,52 @@ async function ceOpenLibrary(onPick) {
       ceEl("span", { text: `${m.name || "Imagen"}${m.width ? ` · ${m.width}×${m.height}` : ""}` }))));
     const first = grid.querySelector("button"); if (first) first.focus();
   } catch (e) { grid.replaceChildren(ceEl("div", { class: "ce-err", role: "alert", text: e.errors.join(" ") })); }
+}
+
+// ─── Historial de versiones ──────────────────────────────────────────────────
+function ceVersionStamp(v) {
+  const m = /(\d{2}:\d{2})/.exec(String(v.replaced_at).split(/[ T]/)[1] || "");
+  return ceDate(v.replaced_at) + (m ? " " + m[1] : "");
+}
+
+async function ceRestoreVersion(v, close) {
+  if (!confirm("¿Cargar esta versión en el editor? Sustituye lo que ves ahora y no se guarda hasta que pulses Guardar o Publicar.")) return;
+  let res;
+  try { res = await ceFetch("content_version_get", { query: { id: v.id } }); }
+  catch (e) { alert(e.errors.join(" ")); return; }
+  close();
+  // The version brings the content; the item keeps the identity and status it has now.
+  const keep = { id: CE.item.id, status: CE.item.status };
+  CE.item = ceNormItem({ ...res.data, ...keep });
+  ceBuild();
+  ceTouch();
+  ceShowMsg("ok", `Versión del ${ceVersionStamp(v)} cargada. Revisa el contenido y guárdalo para aplicarla.`, []);
+}
+
+async function ceOpenHistory() {
+  const list = ceEl("div", { class: "ce-lib-grid" }, ceEl("div", { class: "empty", text: "Cargando versiones…" }));
+  const overlay = ceEl("div", { class: "modal-overlay ce-lib-overlay" });
+  const modal = ceEl("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "ce-hist-title", style: "max-width:640px" },
+    ceEl("div", { class: "modal-header" }, ceEl("span", { class: "modal-title", id: "ce-hist-title", text: "Historial de versiones" }),
+      ceEl("button", { class: "btn-close", type: "button", "aria-label": "Cerrar el historial", title: "Cerrar", onclick: () => close(), text: "✕" })),
+    ceEl("div", { class: "modal-body" }, ceEl("p", { class: "ce-help", style: "margin-bottom:12px", text: "Cada vez que guardas se conserva la versión anterior. Se guardan las 30 últimas." }), list));
+  overlay.append(modal);
+  document.body.append(overlay);
+  let layer;
+  const close = () => { cePopLayer(layer); overlay.remove(); };
+  layer = cePushLayer(overlay, modal, () => close());
+  modal.querySelector("button").focus();
+  try {
+    const res = await ceFetch("content_versions", { query: { id: CE.item.id } });
+    const versions = res.data || [];
+    if (!versions.length) { list.replaceChildren(ceEl("div", { class: "empty", text: "Todavía no hay versiones anteriores: se crean al guardar cambios." })); return; }
+    list.replaceChildren(...versions.map(v => ceEl("div", { class: "ce-version", style: "display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border, #e5e5e5)" },
+      ceEl("div", {},
+        ceEl("div", { text: [ceVersionStamp(v), v.status === "published" ? "Publicado" : "Borrador", v.saved_by].filter(Boolean).join(" · ") }),
+        ceEl("div", { class: "ce-help", text: v.title || "Sin título" })),
+      ceEl("button", { class: "btn-edit", type: "button", "data-version": String(v.id), text: "Restaurar", onclick: () => ceRestoreVersion(v, close) }))));
+    const first = list.querySelector("button"); if (first) first.focus();
+  } catch (e) { list.replaceChildren(ceEl("div", { class: "ce-err", role: "alert", text: e.errors.join(" ") })); }
 }
 
 // ─── Keep the open section across a reload ───────────────────────────────────

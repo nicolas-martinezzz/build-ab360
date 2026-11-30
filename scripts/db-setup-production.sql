@@ -385,3 +385,20 @@ CREATE TABLE IF NOT EXISTS content_previews (
     CONSTRAINT fk_content_preview_item FOREIGN KEY (item_id)
         REFERENCES content_items (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Versiones anteriores de cada artículo o eBook (T5 de odd/tasks/panel-editor-tools.md):
+-- cada guardado que cambia un contenido existente conserva su estado anterior;
+-- se guardan las 30 últimas por contenido. El panel la crea solo, igual que las demás.
+CREATE TABLE IF NOT EXISTS content_versions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    item_id BIGINT UNSIGNED NOT NULL,
+    replaced_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+    title VARCHAR(300) NOT NULL DEFAULT '',
+    saved_by VARCHAR(190) NULL,
+    data MEDIUMTEXT NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_content_versions_item (item_id, id),
+    CONSTRAINT fk_content_version_item FOREIGN KEY (item_id)
+        REFERENCES content_items (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

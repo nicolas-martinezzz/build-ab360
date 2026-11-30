@@ -86,7 +86,8 @@ function contentApi(PDO $pdo, string $action, array $config): void
 
             case "content_save":
                 contentRequirePost();
-                $id = contentSave($pdo, contentJsonBody());
+                $savedBy = trim((string)($_SESSION["admin_email"] ?? ""));
+                $id = contentSave($pdo, contentJsonBody(), $savedBy !== "" ? $savedBy : null);
                 $item = contentGet($pdo, $id);
                 contentReply([
                     "ok"       => true,
@@ -95,6 +96,20 @@ function contentApi(PDO $pdo, string $action, array $config): void
                     "problems" => contentPublishProblems(contentSanitizeItem($item)),
                     "url"      => $siteBase . contentPublicPath($item),
                 ]);
+
+            case "content_versions":
+                $itemId = (int)($_GET["id"] ?? 0);
+                if (contentGet($pdo, $itemId) === null) {
+                    contentReply(["ok" => false, "errors" => ["Ese contenido ya no existe."]], 404);
+                }
+                contentReply(["ok" => true, "data" => contentVersionList($pdo, $itemId)]);
+
+            case "content_version_get":
+                $version = contentVersionGet($pdo, (int)($_GET["id"] ?? 0));
+                if ($version === null) {
+                    contentReply(["ok" => false, "errors" => ["Esa versión ya no existe."]], 404);
+                }
+                contentReply(["ok" => true, "data" => $version["data"], "replaced_at" => $version["replaced_at"]]);
 
             case "content_status":
                 contentRequirePost();

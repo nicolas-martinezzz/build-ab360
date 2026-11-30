@@ -26,11 +26,12 @@ const CONTENT_CATEGORIES   = ["datos", "sostenibilidad", "tecnologia", "estrateg
 const CONTENT_SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 const CONTENT_MEDIA_PATH   = '#^/(?:media|images|pdfs)/[A-Za-z0-9][A-Za-z0-9._/-]*$#';
 
-const CONTENT_SCHEMA_VERSION = "1";
+const CONTENT_SCHEMA_VERSION = "2";
 const CONTENT_SEED_VERSION   = "1";
 
 const CONTENT_MAX_BLOCKS     = 200;
 const CONTENT_MAX_LIST_ITEMS = 50;
+const CONTENT_MAX_VERSIONS   = 30;
 
 const CONTENT_CHUNK_BYTES     = 1048576;
 const CONTENT_MAX_IMAGE_BYTES = 8 * 1048576;
@@ -117,6 +118,16 @@ function contentSchemaStatements(bool $sqlite): array
                 item_id INTEGER NOT NULL,
                 expires_at TEXT NOT NULL
             )",
+            "CREATE TABLE IF NOT EXISTS content_versions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id INTEGER NOT NULL,
+                replaced_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                status TEXT NOT NULL DEFAULT 'draft',
+                title TEXT NOT NULL DEFAULT '',
+                saved_by TEXT NULL,
+                data TEXT NOT NULL
+            )",
+            "CREATE INDEX IF NOT EXISTS idx_content_versions_item ON content_versions (item_id, id)",
         ];
     }
 
@@ -194,6 +205,19 @@ function contentSchemaStatements(bool $sqlite): array
             PRIMARY KEY (token),
             KEY idx_content_preview_item (item_id),
             CONSTRAINT fk_content_preview_item FOREIGN KEY (item_id)
+                REFERENCES content_items (id) ON DELETE CASCADE
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS content_versions (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            item_id BIGINT UNSIGNED NOT NULL,
+            replaced_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            status ENUM('draft','published') NOT NULL DEFAULT 'draft',
+            title VARCHAR(300) NOT NULL DEFAULT '',
+            saved_by VARCHAR(190) NULL,
+            data MEDIUMTEXT NOT NULL,
+            PRIMARY KEY (id),
+            KEY idx_content_versions_item (item_id, id),
+            CONSTRAINT fk_content_version_item FOREIGN KEY (item_id)
                 REFERENCES content_items (id) ON DELETE CASCADE
         ) $engine",
     ];
@@ -550,7 +574,7 @@ function contentPublishProblems(array $item): array
  * @return int item id
  * @throws ContentInputError when the editor has something to fix
  */
-function contentSave(PDO $pdo, array $input): int
+function contentSave(PDO $pdo, array $input, ?string $savedBy = null): int
 {
     $item = contentSanitizeItem($input);
     $id = (int)($input["id"] ?? 0);
@@ -591,6 +615,7 @@ function contentSave(PDO $pdo, array $input): int
             if ($exists->fetchColumn() === false) {
                 throw new ContentInputError(["Ese contenido ya no existe: puede que otra persona lo haya borrado."]);
             }
+            contentVersionSnapshot($pdo, $id, $savedBy);
             $set = implode(", ", array_map(static fn($c) => "$c = ?", array_keys($columns)));
             $pdo->prepare("UPDATE content_items SET $set, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
                 ->execute([...array_values($columns), $id]);
@@ -736,6 +761,82 @@ function contentList(PDO $pdo): array
     return $list;
 }
 
+/**
+ * Keeps the item as it is now, before an update overwrites it, and drops the
+ * versions beyond CONTENT_MAX_VERSIONS. Runs inside contentSave's transaction.
+ */
+function contentVersionSnapshot(PDO $pdo, int $id, ?string $savedBy): void
+{
+    $item = contentGet($pdo, $id);
+    if ($item === null) {
+        return;
+    }
+    $title = "";
+    foreach (CONTENT_LOCALES as $locale) {
+        $title = (string)($item["translations"][$locale]["title"] ?? "");
+        if ($title !== "") {
+            break;
+        }
+    }
+    $pdo->prepare("INSERT INTO content_versions (item_id, status, title, saved_by, data) VALUES (?, ?, ?, ?, ?)")
+        ->execute([
+            $id, $item["status"], contentCut($title, 300), $savedBy,
+            json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ]);
+
+    $cutoff = $pdo->prepare("SELECT id FROM content_versions WHERE item_id = ? ORDER BY id DESC LIMIT 1 OFFSET " . CONTENT_MAX_VERSIONS);
+    $cutoff->execute([$id]);
+    $oldest = $cutoff->fetchColumn();
+    if ($oldest !== false) {
+        $pdo->prepare("DELETE FROM content_versions WHERE item_id = ? AND id <= ?")->execute([$id, (int)$oldest]);
+    }
+}
+
+/**
+ * The versions an item has, newest first, without their data.
+ *
+ * @return array<int, array{id: int, replaced_at: string, status: string, title: string, saved_by: ?string}>
+ */
+function contentVersionList(PDO $pdo, int $itemId): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT id, replaced_at, status, title, saved_by FROM content_versions WHERE item_id = ? ORDER BY id DESC"
+    );
+    $stmt->execute([$itemId]);
+    return array_map(static fn(array $r): array => [
+        "id"          => (int)$r["id"],
+        "replaced_at" => (string)$r["replaced_at"],
+        "status"      => (string)$r["status"],
+        "title"       => (string)$r["title"],
+        "saved_by"    => $r["saved_by"] === null ? null : (string)$r["saved_by"],
+    ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+}
+
+/**
+ * One version with the item as it was.
+ *
+ * @return ?array<string, mixed>
+ */
+function contentVersionGet(PDO $pdo, int $versionId): ?array
+{
+    $stmt = $pdo->prepare("SELECT * FROM content_versions WHERE id = ?");
+    $stmt->execute([$versionId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $data = $row === false ? null : json_decode((string)$row["data"], true);
+    if (!is_array($data)) {
+        return null;
+    }
+    return [
+        "id"          => (int)$row["id"],
+        "item_id"     => (int)$row["item_id"],
+        "replaced_at" => (string)$row["replaced_at"],
+        "status"      => (string)$row["status"],
+        "title"       => (string)$row["title"],
+        "saved_by"    => $row["saved_by"] === null ? null : (string)$row["saved_by"],
+        "data"        => $data,
+    ];
+}
+
 /** @return string[] problems that kept it from changing; empty on success */
 function contentSetStatus(PDO $pdo, int $id, string $status): array
 {
@@ -763,6 +864,7 @@ function contentDelete(PDO $pdo, int $id): void
     $pdo->beginTransaction();
     try {
         $pdo->prepare("DELETE FROM content_previews WHERE item_id = ?")->execute([$id]);
+        $pdo->prepare("DELETE FROM content_versions WHERE item_id = ?")->execute([$id]);
         $pdo->prepare("DELETE FROM content_translations WHERE item_id = ?")->execute([$id]);
         $pdo->prepare("DELETE FROM content_items WHERE id = ?")->execute([$id]);
         $pdo->commit();
