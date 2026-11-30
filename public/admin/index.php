@@ -578,6 +578,9 @@ $csrf      = csrfToken();
     .ce-body { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; min-height:0; }
     .ce-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid var(--border); flex-shrink:0; }
     .ce-foot .ce-spacer { margin-right:auto; }
+    .ce-foot-msg { font-size:13px; font-weight:500; color:var(--ce-ok); }
+    .ce-foot-msg.warn { color:var(--ce-warn); }
+    .ce-foot-msg.error { color:var(--ce-err); }
     .ce-card { border:1px solid var(--border); border-radius:8px; padding:16px; background:var(--surface); }
     .ce-card > h3 { font-size:13px; font-weight:600; color:var(--text); margin-bottom:12px; }
     .ce-card .form-label, .ce-body .form-label { text-transform:none; letter-spacing:0; font-size:12px; font-weight:500; color:var(--text-2); }
@@ -2323,15 +2326,18 @@ document.getElementById("ct-status-filter").addEventListener("change", renderCon
 
 // ─── Editor ──────────────────────────────────────────────────────────────────
 const CE = { item: null, dirty: false, slugTouched: false, originalSlug: "", locale: "es", busy: false, uploads: 0,
-  mediaMeta: {}, layer: null, menuOpen: false, loaded: false, changed: false };
+  mediaMeta: {}, layer: null, menuOpen: false, loaded: false, changed: false, footMsg: null };
 
 function ceTouch() {
+  const wasClean = !CE.dirty;
   CE.dirty = true;
   ceRenderHead();
+  // There is something to save again, and the last outcome no longer describes the screen.
+  if (wasClean || CE.footMsg) { CE.footMsg = null; ceRenderFooter(); }
 }
 
 async function ceOpen(id, type) {
-  CE.item = null; CE.dirty = false; CE.busy = false; CE.uploads = 0; CE.locale = "es"; CE.loaded = false; CE.changed = false; CE.menuOpen = false;
+  CE.item = null; CE.dirty = false; CE.busy = false; CE.uploads = 0; CE.locale = "es"; CE.loaded = false; CE.changed = false; CE.menuOpen = false; CE.footMsg = null;
   document.getElementById("ce-title").textContent = id ? "Editar contenido" : (type === "ebook" ? "Nuevo eBook" : "Nuevo artículo");
   document.getElementById("ce-badge").replaceChildren();
   document.getElementById("ce-state").textContent = "";
@@ -2399,24 +2405,36 @@ function ceRenderHead() {
 
 function ceRenderFooter() {
   const it = CE.item;
+  if (!it) return;
   const foot = document.getElementById("ce-foot");
   const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null;
   const published = it.status === "published";
   const dis = CE.busy;
-  const btn = (act, cls, text, fn) => ceEl("button", { class: cls, type: "button", "data-act": act, text, onclick: fn, disabled: dis });
-  ceFill(foot, 
+  // Saved and unchanged: nothing to save. Right after «Publicar» this button takes
+  // its place, so a second click there must not save the same content again.
+  const clean = Boolean(it.id) && !CE.dirty;
+  const btn = (act, cls, text, fn, off) => ceEl("button", { class: cls, type: "button", "data-act": act, text, onclick: fn, disabled: dis || off });
+  const save = btn("save", "btn-edit", published ? "Guardar cambios" : "Guardar borrador", () => ceSave(published ? "published" : "draft"), clean);
+  if (clean) save.title = "No hay cambios sin guardar";
+  ceFill(foot,
     ceEl("button", { class: "btn-export ce-spacer", type: "button", "data-act": "close", text: "Cerrar", onclick: ceRequestClose, disabled: dis }),
+    // The outcome of the last action, next to the buttons: the box at the top of
+    // the form may be scrolled out of view.
+    CE.footMsg ? ceEl("span", { class: "ce-foot-msg " + CE.footMsg.kind, id: "ce-foot-msg", text: CE.footMsg.text }) : null,
     btn("preview", "btn-edit", "Vista previa", cePreview),
     published ? ceEl("button", { class: "btn-edit", type: "button", "data-act": "web", text: "Ver en la web", onclick: ceViewOnWeb, disabled: dis }) : null,
     published ? btn("unpublish", "btn-edit", "Despublicar", ceUnpublish) : null,
-    btn("save", published ? "btn-edit" : "btn-edit", published ? "Guardar cambios" : "Guardar borrador", () => ceSave(published ? "published" : "draft")),
+    save,
     published ? null : btn("publish", "btn-primary", "Publicar", () => ceSave("published")));
   if (active) { const t = foot.querySelector(`[data-act="${active}"]`); if (t) t.focus(); }
 }
 
 function ceSetBusy(b) { CE.busy = b; ceRenderHead(); ceRenderFooter(); }
 
-function ceShowMsg(kind, title, items) {
+// `foot` is the short version shown next to the buttons; by default, the title.
+function ceShowMsg(kind, title, items, foot) {
+  CE.footMsg = { kind, text: foot || title.replace(/:$/, ".") };
+  ceRenderFooter();
   const box = document.getElementById("ce-msg");
   if (!box) return;
   box.className = "ce-msg" + (kind === "error" ? " error" : kind === "warn" ? " warn" : "");
@@ -2425,7 +2443,7 @@ function ceShowMsg(kind, title, items) {
   ceFill(box, ceEl("strong", { text: title }), items && items.length ? ceEl("ul", {}, items.map(t => ceEl("li", { text: t }))) : null);
   if (kind === "error") { document.getElementById("ce-body").scrollTop = 0; box.focus(); }
 }
-function ceClearMsg() { const box = document.getElementById("ce-msg"); if (box) { box.hidden = true; box.replaceChildren(); } }
+function ceClearMsg() { CE.footMsg = null; const box = document.getElementById("ce-msg"); if (box) { box.hidden = true; box.replaceChildren(); } }
 
 function ceCompleteLocales() { return CE_LOCALES.filter(l => ceLocaleComplete(CE.item.translations[l], CE.item.type)); }
 
@@ -2435,6 +2453,7 @@ async function ceSave(status) {
   ceClearMsg();
   ceSetBusy(true);
   const it = CE.item;
+  const wasPublished = it.status === "published";
   const payload = { ...it, status };
   if (!payload.id) delete payload.id;
   try {
@@ -2449,15 +2468,18 @@ async function ceSave(status) {
     CE.busy = false;
     ceBuildTypeVisibility();
     ceRenderHead(); ceRenderFooter(); ceUpdateSlugInfo();
-    if (it.status === "published") ceShowMsg("ok", "Contenido publicado. Ya se puede ver en la web.", []);
-    else if (res.problems && res.problems.length) ceShowMsg("warn", "Borrador guardado. Para poder publicarlo todavía falta:", res.problems);
+    if (it.status === "published") ceShowMsg("ok", wasPublished ? "Cambios guardados. Ya se ven en la web." : "Contenido publicado. Ya se puede ver en la web.", []);
+    else if (wasPublished) ceShowMsg("ok", "Contenido despublicado. Ya no se ve en la web.", []);
+    else if (res.problems && res.problems.length) ceShowMsg("warn", "Borrador guardado. Para poder publicarlo todavía falta:", res.problems,
+      "Borrador guardado. Arriba tienes lo que falta para publicarlo.");
     else ceShowMsg("ok", "Borrador guardado. Ya se puede publicar.", []);
     ceAnnounce("Cambios guardados");
     return true;
   } catch (e) {
     CE.busy = false;
     ceRenderHead(); ceRenderFooter();
-    ceShowMsg("error", status === "published" ? "No se ha podido publicar:" : "No se ha podido guardar:", e.errors);
+    const failed = status === "published" ? "No se ha podido publicar" : "No se ha podido guardar";
+    ceShowMsg("error", failed + ":", e.errors, failed + ". Revisa el aviso de arriba.");
     return false;
   }
 }
@@ -2481,7 +2503,8 @@ async function cePreview() {
   }
   try {
     const res = await ceFetch("content_preview", { method: "POST", body: { id: CE.item.id, locale: CE.locale } });
-    if (!win) { ceShowMsg("warn", "El navegador ha bloqueado la ventana de la vista previa. Permite las ventanas emergentes para este sitio y vuelve a pulsar «Vista previa».", []); return; }
+    if (!win) { ceShowMsg("warn", "El navegador ha bloqueado la ventana de la vista previa. Permite las ventanas emergentes para este sitio y vuelve a pulsar «Vista previa».", [],
+      "El navegador ha bloqueado la vista previa. Revisa el aviso de arriba."); return; }
     ceNavigate(win, res.url);
   } catch (e) { if (win) win.close(); ceShowMsg("error", "No se ha podido abrir la vista previa:", e.errors); }
 }

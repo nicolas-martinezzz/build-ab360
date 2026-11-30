@@ -7,8 +7,9 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
  * into the page shell the Next build exports. See odd/tasks/resources-cms.md.
  *
  * Runs against the panel on its own origin, like admin.yutopias.com, logged in
- * with the staging seed user. It leaves the database as it found it: the draft
- * goes back to draft and anything it creates is deleted.
+ * with the staging seed user. It leaves the database as it found it: the new
+ * article goes back to the state it had (someone may have published it on this
+ * stack) and anything it creates is deleted.
  */
 
 const ADMIN = process.env.STAGING_ADMIN_URL ?? "http://localhost:8082";
@@ -29,6 +30,8 @@ let adminContext: BrowserContext;
 let admin: Page;
 let csrf = "";
 const created: number[] = [];
+// What the new article was before the suite: the tests need it as a draft.
+let draftWas = "draft";
 
 async function call(
   action: string,
@@ -75,24 +78,25 @@ test.beforeAll(async ({ browser }) => {
   await Promise.all([admin.waitForURL(/index\.php/), admin.click("button[type=submit]")]);
   csrf = String(await admin.evaluate("CSRF"));
   expect(csrf).toMatch(/^[a-f0-9]{32,}$/);
+  draftWas = (await rows()).find((r) => r.slug === DRAFT)?.status ?? "draft";
+  if (draftWas !== "draft") await setStatus(DRAFT, "draft");
 });
 
 test.afterAll(async () => {
   for (const id of created) {
     await call("content_delete", { method: "POST", data: { id } });
   }
-  if ((await rows()).some((r) => r.slug === DRAFT && r.status === "published")) {
-    await setStatus(DRAFT, "draft");
+  if ((await rows()).some((r) => r.slug === DRAFT && r.status !== draftWas)) {
+    await setStatus(DRAFT, draftWas === "published" ? "published" : "draft");
   }
   await adminContext.close();
 });
 
-test("the panel holds the site's content plus the new article as a draft", async () => {
+test("the panel holds the site's content plus the new article", async () => {
   const bySlug = Object.fromEntries((await rows()).map((r) => [r.slug, r]));
   for (const slug of [PUBLISHED, "la-era-del-dato", "roi-de-la-sostenibilidad", "gemelo-digital-semantico", EBOOK]) {
     expect(bySlug[slug]?.status, slug).toBe("published");
   }
-  expect(bySlug[DRAFT]?.status).toBe("draft");
   expect(bySlug[DRAFT]?.title).toBe("Nadie transforma el sector solo");
 });
 
@@ -112,13 +116,45 @@ test("the editor opens the draft with its content and publishes it from the pane
       els.some((e) => (e as HTMLTextAreaElement).value.startsWith("En 2012, el Ayuntamiento de Barcelona y BIMSA"))))
     .toBe(true);
 
+  // Scrolled down to the end of the text, as after reading it through.
+  await admin.locator("#ce-body").evaluate((body) => { body.scrollTop = body.scrollHeight; });
+  const save = admin.locator('#ce-foot [data-act="save"]');
+  const outcome = admin.locator("#ce-foot-msg");
+
   await dialog.getByRole("button", { name: "Publicar", exact: true }).click();
   await expect(admin.locator("#ce-badge")).toHaveText("Publicado");
+  // The outcome shows next to the buttons, wherever the editor is scrolled...
+  await expect(outcome).toHaveText("Contenido publicado. Ya se puede ver en la web.");
+  await expect(outcome).toBeInViewport();
+  // ...and «Guardar cambios», now where «Publicar» was, has nothing to save.
+  await expect(save).toHaveText("Guardar cambios");
+  await expect(save).toBeDisabled();
   expect((await request.get(`/es/resources/${DRAFT}/`)).status()).toBe(200);
 
   await dialog.getByRole("button", { name: "Despublicar", exact: true }).click();
   await expect(admin.locator("#ce-badge")).toHaveText("Borrador");
+  await expect(outcome).toHaveText("Contenido despublicado. Ya no se ve en la web.");
   expect((await request.get(`/es/resources/${DRAFT}/`)).status()).toBe(404);
+
+  // A change can be saved again, and the old outcome goes away.
+  const kicker = dialog.getByLabel("Antetítulo", { exact: true }).first();
+  const original = await kicker.inputValue();
+  await kicker.fill(`${original} `);
+  await expect(save).toBeEnabled();
+  await expect(outcome).toHaveCount(0);
+  await kicker.fill(original);
+  await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("a new article can be saved as a draft before anything is typed", async () => {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.locator("#btn-new-article").click();
+  await expect(admin.locator("#ce-title")).toHaveText("Nuevo artículo");
+  await expect(admin.locator('#ce-foot [data-act="save"]')).toBeEnabled();
+  await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  await expect(admin.locator("#ce-dialog")).toBeHidden();
 });
 
 test("a published article comes from the server with its content and SEO tags", async ({ request }) => {
