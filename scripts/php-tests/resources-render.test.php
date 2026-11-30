@@ -194,6 +194,23 @@ test("shell: the article's head replaces the shell's and the slot is filled", fu
     expectSame(1, substr_count($page, "<title>"));
 });
 
+test("shell: links the build pointed at the shell point at this article", function () {
+    // The language switchers are built for the shell's own path; on the page
+    // they must lead to the same article in the other language.
+    $pdo = seededDb();
+    $item = itemBySlug($pdo, "adios-a-los-silos");
+    $shell = str_replace(
+        "<header>chrome</header>",
+        '<header><a href="/en/resources/__shell__/" hrefLang="en">EN</a><a aria-current="page" href="/es/resources/__shell__/">ES</a><a href="/es/resources/">Recursos</a></header>',
+        fakeShell()
+    );
+    $page = resourcesFillShell($shell, $item, "es", spanishLabels(), false);
+    expectContains('<a href="/en/resources/adios-a-los-silos/" hrefLang="en">EN</a>', $page);
+    expectContains('<a aria-current="page" href="/es/resources/adios-a-los-silos/">ES</a>', $page);
+    expectContains('<a href="/es/resources/">Recursos</a>', $page);
+    expectNotContains("__shell__", $page);
+});
+
 test("shell: a preview is marked noindex", function () {
     $pdo = seededDb();
     $item = itemBySlug($pdo, "nadie-transforma-el-sector-solo", newArticleToken($pdo));

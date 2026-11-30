@@ -132,6 +132,22 @@ test("a published article comes from the server with its content and SEO tags", 
   expect(html).toContain('"@type":"Article"');
   expect(html).not.toContain("noindex");
   expect(html.match(/<link rel="canonical"/g)).toHaveLength(1);
+  expect(html).not.toMatch(/href="[^"]*__shell__/);
+});
+
+test("the language switchers on an article page lead to the same article", async ({ page }) => {
+  await page.goto(`/es/resources/${PUBLISHED}/`);
+  await page.waitForLoadState("networkidle");
+  const hrefs = await page.$$eval("a[hreflang]", (as) => as.map((a) => a.getAttribute("href")));
+  expect(hrefs.length).toBeGreaterThan(0);
+  for (const href of hrefs) {
+    expect(href).toMatch(new RegExp(`^/(es|en|ca)/resources/${PUBLISHED}/$`));
+  }
+
+  await page.getByRole("button", { name: /idioma|language/i }).click();
+  await page.getByRole("option", { name: "English" }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/resources/${PUBLISHED}/$`));
+  await expect(page.locator("#resource-slot h1")).toBeVisible();
 });
 
 test("after hydration the article stays and the head keeps one canonical and no noindex", async ({ page }) => {

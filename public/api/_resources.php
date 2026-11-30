@@ -783,6 +783,14 @@ function resourcesFillShell(string $shell, array $item, string $locale, array $l
         ? (string)preg_replace('#<title>.*?</title>#s', str_replace(['\\', '$'], ['\\\\', '\\$'], $title . $tags), $head, 1)
         : (string)preg_replace('#<head([^>]*)>#i', '<head$1>' . str_replace(['\\', '$'], ['\\\\', '\\$'], $title . $tags), $head, 1);
 
+    // The language switchers were built for the shell's own path; here they
+    // lead to this article. The slug matched RESOURCES_SLUG_PATTERN already.
+    $rest = (string)preg_replace(
+        '#href="/(es|en|ca)/resources/__shell__/"#',
+        'href="/$1/resources/' . $item["slug"] . '/"',
+        $rest
+    );
+
     $html = resourcesRenderArticle($item, $locale, $labels);
     return $head . str_replace(RESOURCES_SLOT, '<div id="resource-slot">' . $html . "</div>", $rest);
 }
