@@ -258,6 +258,28 @@ test("a draft is not on the site until previewed, and a preview is never indexed
   expect(list.items.map((i) => i.slug)).not.toContain(DRAFT);
 });
 
+test("a preview from the panel opens straight on the article, without the site's intro", async ({ page }) => {
+  const { json } = await call("content_preview", { method: "POST", data: { id: await idOf(DRAFT), locale: "es" } });
+  const url = new URL(String(json.url));
+  // The intro removes itself after a few seconds: record whether it ever showed.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector(".intro-stage")) (window as unknown as { introShown?: boolean }).introShown = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  // A fresh page, like the new tab the panel opens: nothing in sessionStorage.
+  await page.goto(url.pathname + url.search);
+  await expect(page.locator("#resource-slot h1")).toHaveText("Nadie transforma el sector solo");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#intro-shield")).toBeHidden();
+  expect(await page.evaluate(() => (window as unknown as { introShown?: boolean }).introShown)).toBeUndefined();
+});
+
+test("a first visit to a published article still opens with the site's intro", async ({ page }) => {
+  await page.goto(`/es/resources/${PUBLISHED}/`);
+  await expect(page.locator(".intro-stage")).toBeVisible();
+});
+
 test("publishing from the panel puts the article on the site, in the listing and the sitemap", async ({ page, request }) => {
   await setStatus(DRAFT, "published");
 

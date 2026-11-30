@@ -132,12 +132,14 @@ export default async function LocaleLayout({ children, params }: Props) {
           scripts inserted that way are NOT executed and never appear as React
           <script> elements, so the "Encountered a script tag while rendering
           React component" crash cannot happen (see odd/tasks/bootcamp-zero-programa.md T10).
+          A preview from the panel (?preview=…) counts as a returning visit: the
+          panel opens each one in a new tab, which would play the intro every time.
         */}
         <div
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html:
-              "<script>(function(){try{var s=document.getElementById('intro-shield');if(sessionStorage.getItem('intro-seen')){if(s)s.style.display='none';document.body.style.background='';}}catch(e){}})()</script>",
+              "<script>(function(){try{var s=document.getElementById('intro-shield');if(/[?&]preview=/.test(location.search))sessionStorage.setItem('intro-seen','1');if(sessionStorage.getItem('intro-seen')){if(s)s.style.display='none';document.body.style.background='';}}catch(e){}})()</script>",
           }}
         />
         <NextIntlClientProvider messages={messages}>
