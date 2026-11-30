@@ -142,14 +142,11 @@ function resourcesFind(PDO $pdo, string $slug, string $previewToken = ""): ?arra
     if (!preg_match(RESOURCES_SLUG_PATTERN, $slug)) {
         return null;
     }
-    try {
-        $stmt = $pdo->prepare("SELECT * FROM content_items WHERE slug = ?");
-        $stmt->execute([$slug]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    } catch (PDOException) {
-        // The panel creates the tables on first use; until then nothing exists.
-        return null;
-    }
+    // Until the panel's first run creates the tables this throws, and the
+    // endpoints answer 503: "come back later", never "this page is gone".
+    $stmt = $pdo->prepare("SELECT * FROM content_items WHERE slug = ?");
+    $stmt->execute([$slug]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($row === false) {
         return null;
     }
@@ -175,20 +172,17 @@ function resourcesFind(PDO $pdo, string $slug, string $previewToken = ""): ?arra
  */
 function resourcesPublished(PDO $pdo): array
 {
-    try {
-        $rows = $pdo->query(
-            "SELECT * FROM content_items WHERE status = 'published'
-             ORDER BY sort_order DESC, published_at DESC, id DESC"
-        )->fetchAll(PDO::FETCH_ASSOC);
-        $byItem = [];
-        foreach ($pdo->query(
-            "SELECT t.* FROM content_translations t
-             JOIN content_items i ON i.id = t.item_id WHERE i.status = 'published'"
-        )->fetchAll(PDO::FETCH_ASSOC) as $tr) {
-            $byItem[(int)$tr["item_id"]][] = $tr;
-        }
-    } catch (PDOException) {
-        return [];
+    // Throws before the panel's first run, like resourcesFind().
+    $rows = $pdo->query(
+        "SELECT * FROM content_items WHERE status = 'published'
+         ORDER BY sort_order DESC, published_at DESC, id DESC"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $byItem = [];
+    foreach ($pdo->query(
+        "SELECT t.* FROM content_translations t
+         JOIN content_items i ON i.id = t.item_id WHERE i.status = 'published'"
+    )->fetchAll(PDO::FETCH_ASSOC) as $tr) {
+        $byItem[(int)$tr["item_id"]][] = $tr;
     }
     return array_map(static fn($row) => resourcesHydrate($row, $byItem[(int)$row["id"]] ?? []), $rows);
 }

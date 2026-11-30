@@ -82,13 +82,18 @@ test("find: a draft needs a valid preview token for that very item", function ()
     expectSame(null, itemBySlug($pdo, "nadie-transforma-el-sector-solo", $token));
 });
 
-test("find: published items need no token; unknown slugs and missing tables give null", function () {
+test("find: published items need no token; unknown slugs give null", function () {
     $pdo = seededDb();
     expectSame("adios-a-los-silos", itemBySlug($pdo, "adios-a-los-silos")["slug"]);
     expectSame(null, itemBySlug($pdo, "no-existe"));
     expectSame(null, itemBySlug($pdo, "../etc/passwd"));
-    expectSame(null, resourcesFind(memoryDb(), "adios-a-los-silos"));
-    expectSame([], resourcesPublished(memoryDb()));
+});
+
+test("find: before the panel creates the tables the content is unavailable, not missing", function () {
+    // A 404 would tell search engines the pages are gone; the endpoints turn
+    // this into a 503 until the panel's first run creates and seeds the tables.
+    expectThrows(PDOException::class, fn() => resourcesFind(memoryDb(), "adios-a-los-silos"));
+    expectThrows(PDOException::class, fn() => resourcesPublished(memoryDb()));
 });
 
 test("list: only published items complete in the locale, in the panel's order", function () {
