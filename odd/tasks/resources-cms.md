@@ -1,0 +1,149 @@
+# Artículos y eBooks gestionados desde el panel (30/11/2026)
+
+**Objetivo**: que el equipo cree, edite y publique artículos y eBooks desde el
+panel de admin y aparezcan en yutopias.com sin tocar código ni desplegar.
+**Rama**: `feat/resources-cms`. **Entrega**: `ask-on-risk`, commits por unidad.
+**Runners**: `vitest run`, `php scripts/php-tests/run.php`, `playwright test --config playwright.staging.config.ts`.
+
+## Specs
+
+### S1 — Cargar y editar sin tocar código
+El usuario: *"Lo más importante es el panel de administración. Necesitamos poder
+cargar y editar artículos y ebooks desde ahí, sin tocar código."*
+
+Aceptación: desde admin.yutopias.com se crea, edita, publica, despublica y borra
+un artículo o un eBook (textos en es/en/ca, portada, PDF del eBook, autor,
+categorías, bloques de contenido) y el cambio se ve en yutopias.com al recargar,
+sin build ni deploy. Un borrador no es visible en la web; se puede previsualizar
+desde el panel.
+
+### S2 — Sobre el panel que ya existe
+El usuario: *"el panel de admin que ya tenemos"*.
+
+Aceptación: se amplía la sección "Artículos & eBooks" de `public/admin/index.php`;
+no se crea otra herramienta ni otro login.
+
+### S3 — El artículo nuevo, listo para publicar
+El usuario: *"mira aca tenemos un nuevo articulo "C:\Users\nicolas.martinez\Downloads\Articulo_Nadie_transforma_el_sector_solo_maqueta_web (1).pdf" . tenemos que dejarselo preparado para lo puedan hacer sin tocar dodigo"*
+
+Aceptación: el editor admite todos los elementos de la maqueta "Nadie transforma
+el sector solo": antetítulo, entradilla, autor con foto, fecha y minutos de
+lectura, portada con pie de foto, párrafo de entrada, subtítulos, tarjeta de
+certificación (LEED Platinum), cifras (-48 %, -34 %, -41 %), frase destacada,
+recuadro "Lo que puedes hacer esta semana", preguntas frecuentes, referencias
+con enlace, ficha del autor con LinkedIn y llamada a la acción final. El
+artículo queda cargado como **borrador** para que el equipo lo revise, ponga la
+fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
+
+### S4 — Supuestos (no los pidió el usuario; se marcan como tales)
+- **Supuesto A**: la web que muestra el contenido es yutopias.com (este repo).
+  La maqueta usa el diseño de simulab; el contenido y la API quedan listos para
+  que simulab los consuma después. Se avisa al usuario.
+- **Supuesto B**: los 4 artículos y el eBook que hoy viven en
+  `src/content/articles` pasan a la base de datos con las mismas URLs y el mismo
+  contenido, para que también se puedan editar. La web en producción no pierde
+  ni cambia nada al migrar.
+- **Supuesto C**: título, descripción, canonical, hreflang, Open Graph y JSON-LD
+  de cada artículo salen en el HTML del servidor (LinkedIn no ejecuta JS).
+
+## Diseño (decidido en L3)
+
+- **Fuente única**: tablas nuevas `content_*` en la MySQL compartida. Las tablas
+  viejas `articles`/`article_translations` no se tocan.
+- **Render**: la web es export estático. Un PHP (`api/resource-page.php`) toma
+  una página "cascarón" generada por Next (`/{locale}/resources/__shell__/`),
+  le inyecta los meta del artículo en el `<head>` y el HTML del artículo en
+  `<div id="resource-slot">`. El cliente hidrata el cascarón; si llega por
+  navegación del lado cliente y el hueco está vacío, pide el fragmento a
+  `api/resources.php`.
+- **Archivos subidos**: en la DB por trozos de 1 MB (`content_media` +
+  `content_media_chunks`), servidos por `api/media.php` en `/media/<sha256>.<ext>`.
+  Ningún deploy los puede borrar y no dependen de la ruta del servidor.
+
+### Contratos
+
+- **C1 bloques** (`content_translations.blocks`, JSON): `paragraph {text}`,
+  `lead {text}`, `heading {level 2|3, text}`, `list {style bullet|number, items[]}`,
+  `quote {text, attribution}`, `callout {text}`, `image {src, alt, caption}`,
+  `stats {items[{value,label}]}`, `card {badgeTitle, badgeSubtitle, badgeNote,
+  eyebrow, text, footnote}`, `statement {text, accent}`, `steps {title, items[]}`,
+  `faq {title, items[{q,a}]}`, `references {title, items[{label,url,note}]}`,
+  `author {bio}` (foto, nombre y LinkedIn salen de la ficha),
+  `cta {title, text, buttonLabel, buttonUrl}`. Texto en línea: `**negrita**` y
+  `[texto](https://enlace)`.
+- **C2 lista**: `GET /api/resources.php?locale=xx` →
+  `{ok, items:[{slug,type,title,excerpt,kicker,categories[],cover{src,alt}|null,
+  author{name,role},publishedAt,readingTimeMin,featured,url}]}`.
+- **C3 fragmento**: `GET /api/resources.php?locale=xx&slug=s[&preview=t]` →
+  `{ok, item:{slug,type,title,documentTitle,html,pdfUrl}}` o 404.
+- **C4 cascarón**: `src/app/[locale]/(site)/resources/[slug]/page.tsx` con
+  `generateStaticParams` = `__shell__` por idioma; SSR exacto del hueco
+  `<div id="resource-slot"></div>`; `<script type="application/json"
+  id="resource-labels">` con las etiquetas que usa el PHP; metadata sin
+  description/alternates/openGraph/twitter (las pone el PHP).
+- **C5 HTML del artículo**: raíz `<article data-resource data-slug data-type
+  data-title data-pdf>`; el eBook lleva `<div data-ebook-form></div>` donde el
+  cliente monta `EbookLeadForm` con un portal.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Evidencia |
+|----|-------|------|--------|-----------|
+| T1 | S1 S2 S3 S4-B | inline | hecho | 22 pruebas PHP; RED por mutación (slug repetido) |
+| T2 | S1 | inline | hecho | pruebas de subida; RED por mutación (SVG aceptado) |
+| T3 | S1 S2 S3 | delegada (paralelo a T5) | en curso | |
+| T4 | S1 S4-A S4-C | inline | hecho (PHP) | 17 pruebas de render; integración con el cascarón en T6 |
+| T5 | S1 S4-B S4-C | delegada (paralelo a T3) | en curso | |
+| T6 | S1–S4 | inline | pendiente | |
+
+- **T1** esquema `content_*`, migración idempotente desde el panel, siembra de
+  los 5 contenidos actuales (publicados) y del artículo nuevo (borrador),
+  saneado de bloques, CRUD, estado y tokens de vista previa.
+  Risk: item 1 (formato persistido nuevo).
+- **T2** subidas por trozos con validación por bytes mágicos y servicio público
+  de medios. Risk: item 2 (subida de archivos).
+- **T3** editor del panel: lista con estado e idiomas, formulario completo,
+  bloques, subida y biblioteca de imágenes, PDF, vista previa, publicar.
+- **T4** PHP público: render, controlador de páginas, API de lista y
+  fragmento, sitemap dinámico, reglas `.htaccess`. Risk: item 5 (reglas del servidor).
+- **T5** Next: cascarón, hueco cliente, lista y home desde la API, formulario
+  del eBook con su PDF, sitemap/robots, i18n, retirar `src/content/articles`.
+- **T6** staging (config, semilla), pruebas e2e del flujo completo, pruebas PHP
+  por CLI, documentación.
+
+## Log
+
+- **L1** (30/11/2026, pedido original): *"Lo más importante es el panel de
+  administración. Necesitamos poder cargar y editar artículos y ebooks desde
+  ahí, sin tocar código. el panel de admin que ya tenemos mira aca tenemos un
+  nuevo articulo "C:\Users\nicolas.martinez\Downloads\Articulo_Nadie_transforma_el_sector_solo_maqueta_web (1).pdf" . tenemos que dejarselo preparado para lo puedan hacer sin tocar dodigo"*
+- **L2** hallazgos: el panel ya guarda artículos en `articles` pero sólo los
+  exporta como `.ts` para pegarlos en el código; la web lee `src/content/articles`
+  en el build. El PDF es una maqueta de 1 página (1080×5700) con el diseño de
+  simulab; los textos cortados en el render se recuperaron completos con pypdf y
+  los enlaces de "Referencias" salen de las anotaciones del PDF. El enlace
+  "Seguir en LinkedIn" de la maqueta está vacío; se usa
+  `https://www.linkedin.com/in/juanjo-moreno/`, que ya figura en el repo.
+- **L3** decisión de arquitectura: render en el servidor con PHP sobre un
+  cascarón de Next (descartados: reconstruir y desplegar en cada publicación
+  —depende de CI y tarda minutos— y render sólo en el cliente —LinkedIn y los
+  rastreadores de IA no ejecutan JS—). Archivos en la DB y no en disco porque el
+  deploy borra lo que no está en `out/` y no hay acceso para verificar la ruta
+  compartida en el servidor. Tablas nuevas para no tocar los datos que pueda
+  haber en `articles`.
+- **L4** forecast: ~2.500 líneas de autor. Siguiente paso: T1.
+- **L5** T1+T2: `public/admin/content-lib.php` (esquema, siembra, saneado,
+  subidas), `content-api.php` (acciones `content_*`/`media_*`), semilla
+  generada desde `src/content/articles` + el artículo nuevo en borrador. Se
+  retiran de `api.php` las acciones viejas que sólo exportaban `.ts`. El
+  bloque `author {bio}` se añade a C1 para colocar la ficha del autor donde
+  la pone la maqueta (antes de la llamada final). Pruebas: `npm run test:php`
+  (SQLite en memoria), añadido a `verify`.
+- **L6** T4: `public/api/_resources.php` + `resource-page.php`, `resources.php`,
+  `media.php`, `resources-sitemap.php` y reglas en `public/.htaccess`. Las
+  pruebas cazaron dos fallos reales antes de entregar: una fecha imposible
+  (`2026-13-40`) se convertía en otra fecha, y el corredor ensuciaba la salida
+  antes de las cabeceras. 39/39 en verde.
+- **L7** ruta: T3 (editor del panel) y T5 (Next) van a dos escritores en
+  paralelo (superficies disjuntas, varios minutos cada una) y por el respaldo
+  de contexto; el padre hace T6 y la revisión.
