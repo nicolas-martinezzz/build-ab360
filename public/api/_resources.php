@@ -213,7 +213,8 @@ function resourcesShell(string $locale): array
 /** @return array<string, mixed> */
 function resourcesLabelsFrom(string $html): array
 {
-    if (!preg_match('#<script type="application/json" id="resource-labels">(.*?)</script>#s', $html, $m)) {
+    // Any attribute order: React writes them in the order of the JSX props.
+    if (!preg_match('#<script\b(?=[^>]*\bid="resource-labels")[^>]*>(.*?)</script>#s', $html, $m)) {
         throw new RuntimeException("The page shell carries no labels");
     }
     $labels = json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, "UTF-8"), true);

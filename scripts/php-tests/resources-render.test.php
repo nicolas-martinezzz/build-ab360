@@ -211,6 +211,14 @@ test("shell: labels are read back from the script the build writes", function ()
     expectThrows(RuntimeException::class, fn() => resourcesLabelsFrom("<html></html>"));
 });
 
+test("shell: the labels script is found whatever the order of its attributes", function () {
+    // React writes attributes in prop order; a reordered JSX prop must not
+    // silently break every article page.
+    $json = '{"resources":"Recursos","text":"a < b"}';
+    expectSame(["resources" => "Recursos", "text" => "a < b"], resourcesLabelsFrom('<script id="resource-labels" type="application/json">' . $json . "</script>"));
+    expectSame(["resources" => "Recursos", "text" => "a < b"], resourcesLabelsFrom('<script type="application/json" id="resource-labels">' . $json . "</script>"));
+});
+
 test("json-ld: a title with </script> cannot close the script tag", function () {
     $pdo = seededDb();
     $item = itemBySlug($pdo, "adios-a-los-silos");
