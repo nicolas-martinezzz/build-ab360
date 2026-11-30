@@ -533,6 +533,112 @@ $csrf      = csrfToken();
       cursor: pointer; transition: all .12s;
     }
     .btn-add-section:hover { color: var(--text); border-color: var(--text-3); }
+
+    /* ── Artículos y eBooks (editor) ─────────────────────────────────────────── */
+    :root { --ce-warn:#FBBF24; --ce-err:#F87171; --ce-ok:#4ADE80; --ce-warn-bg:rgba(251,191,36,.10); --ce-err-bg:rgba(248,113,113,.10); --ce-ok-bg:rgba(74,222,128,.10); }
+    html.light { --ce-warn:#92400E; --ce-err:#B91C1C; --ce-ok:#166534; --ce-warn-bg:rgba(180,83,9,.08); --ce-err-bg:rgba(185,28,28,.07); --ce-ok-bg:rgba(22,101,52,.08); }
+    .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+    .ce-overlay button:focus-visible, .ce-overlay a:focus-visible, .ce-overlay input:focus-visible, .ce-overlay select:focus-visible,
+    .ce-overlay textarea:focus-visible, #section-contenido button:focus-visible, #section-contenido input:focus-visible,
+    #section-contenido select:focus-visible, .ce-lib-item:focus-visible { outline:2px solid var(--accent-lt); outline-offset:2px; }
+    .btn-primary[disabled], .btn-edit[disabled], .btn-danger[disabled] { opacity:.5; cursor:not-allowed; }
+    .ce-notice { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; margin-bottom:12px; border:1px solid var(--border); border-left:3px solid var(--ce-ok); background:var(--surface); border-radius:var(--radius); font-size:13px; color:var(--text); }
+    .ce-notice.error { border-left-color:var(--ce-err); }
+    .ce-list { list-style:none; display:flex; flex-direction:column; border:1px solid var(--border); border-radius:8px; background:var(--surface); overflow:hidden; }
+    .ce-row { display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:14px; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border); }
+    .ce-row:last-child { border-bottom:0; }
+    .ce-thumb { width:72px; height:48px; border-radius:4px; object-fit:cover; background:var(--surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--text-2); text-align:center; }
+    .ce-title { font-size:14px; font-weight:600; color:var(--text); overflow-wrap:anywhere; }
+    .ce-slug { font-family:monospace; font-size:11px; color:var(--text-2); overflow-wrap:anywhere; }
+    .ce-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px; font-size:12px; color:var(--text-2); }
+    .ce-badge { display:inline-block; padding:2px 7px; border-radius:3px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+    .ce-badge.published { background:var(--ce-ok-bg); color:var(--ce-ok); border:1px solid var(--ce-ok); }
+    .ce-badge.draft { background:var(--surface-2); color:var(--text-2); border:1px solid var(--border-2); }
+    .ce-chips { display:inline-flex; gap:4px; }
+    .ce-chip { font-size:10px; font-weight:600; padding:1px 6px; border-radius:3px; border:1px dashed var(--border-2); color:var(--text-2); opacity:.65; }
+    .ce-chip.on { border:1px solid var(--ce-ok); color:var(--ce-ok); background:var(--ce-ok-bg); opacity:1; }
+    .ce-problems { margin-top:6px; font-size:12px; color:var(--ce-warn); }
+    .ce-actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+    .ce-actions button, .ce-foot button { min-height:32px; }
+    @media (max-width:760px) {
+      .ce-row { grid-template-columns:56px minmax(0,1fr); }
+      .ce-thumb { width:56px; height:40px; }
+      .ce-actions { grid-column:1 / -1; justify-content:flex-start; }
+    }
+
+    .ce-overlay { position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.6); display:none; justify-content:center; }
+    .ce-overlay.open { display:flex; }
+    .ce-dialog { width:100%; max-width:1040px; height:100%; background:var(--surface); display:flex; flex-direction:column; min-height:0; }
+    @media (min-width:1100px) { .ce-overlay { padding:16px 0; } .ce-dialog { border:1px solid var(--border); border-radius:8px; } }
+    .ce-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--border); flex-shrink:0; }
+    .ce-head h2 { font-size:15px; font-weight:600; color:var(--text); }
+    .ce-head-info { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:2px; font-size:12px; color:var(--text-2); }
+    .ce-state.dirty { color:var(--ce-warn); }
+    .ce-state.saved { color:var(--ce-ok); }
+    .ce-body { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; min-height:0; }
+    .ce-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding:12px 20px; border-top:1px solid var(--border); flex-shrink:0; }
+    .ce-foot .ce-spacer { margin-right:auto; }
+    .ce-card { border:1px solid var(--border); border-radius:8px; padding:16px; background:var(--surface); }
+    .ce-card > h3 { font-size:13px; font-weight:600; color:var(--text); margin-bottom:12px; }
+    .ce-card .form-label, .ce-body .form-label { text-transform:none; letter-spacing:0; font-size:12px; font-weight:500; color:var(--text-2); }
+    .ce-card .form-input, .ce-card .form-select, .ce-card .form-textarea { font-size:13px; }
+    .ce-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px; }
+    .ce-help { font-size:12px; color:var(--text-2); }
+    .ce-count { font-size:11px; color:var(--text-2); }
+    .ce-count.over { color:var(--ce-warn); }
+    .ce-warnline { font-size:12px; color:var(--ce-warn); }
+    .ce-checks { display:flex; flex-wrap:wrap; gap:6px 18px; border:0; }
+    .ce-checks legend { font-size:12px; font-weight:500; color:var(--text-2); margin-bottom:6px; }
+    .ce-check { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
+    .ce-check input { accent-color:var(--accent-lt); width:16px; height:16px; }
+    .ce-msg { border:1px solid var(--border); border-left:3px solid var(--ce-ok); border-radius:var(--radius); padding:12px 14px; font-size:13px; color:var(--text); background:var(--surface-2); }
+    .ce-msg.error { border-left-color:var(--ce-err); background:var(--ce-err-bg); }
+    .ce-msg.warn { border-left-color:var(--ce-warn); background:var(--ce-warn-bg); }
+    .ce-msg strong { display:block; margin-bottom:4px; }
+    .ce-msg ul { margin:4px 0 0 18px; }
+    .ce-msg[hidden] { display:none; }
+    .ce-media { display:flex; flex-direction:column; gap:8px; }
+    .ce-media-preview { display:flex; align-items:center; gap:12px; }
+    .ce-media-img { width:120px; height:80px; object-fit:cover; border-radius:4px; border:1px solid var(--border); background:var(--surface-2); }
+    .ce-media-empty { width:120px; height:80px; border-radius:4px; border:1px dashed var(--border-2); display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-2); text-align:center; padding:4px; }
+    .ce-media-actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .ce-progress { height:8px; background:var(--surface-2); border:1px solid var(--border); border-radius:4px; overflow:hidden; }
+    .ce-progress > div { height:100%; background:var(--accent-lt); width:0; transition:width .15s; }
+    .ce-err { font-size:12px; color:var(--ce-err); }
+    .ce-tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:14px; flex-wrap:wrap; }
+    .ce-tab { padding:9px 16px; font-size:13px; font-weight:500; font-family:inherit; color:var(--text-2); background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; cursor:pointer; display:inline-flex; gap:6px; align-items:center; }
+    .ce-tab:hover { color:var(--text); }
+    .ce-tab[aria-selected="true"] { color:var(--accent-lt); border-bottom-color:var(--accent-lt); }
+    .ce-tab .ce-dot { font-size:11px; color:var(--text-2); }
+    .ce-tab .ce-dot.ok { color:var(--ce-ok); }
+    .ce-fields { display:flex; flex-direction:column; gap:12px; margin-bottom:18px; }
+    .ce-blocks { display:flex; flex-direction:column; gap:10px; }
+    .ce-block { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius); padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .ce-block-head { display:flex; align-items:center; gap:8px; }
+    .ce-block-name { font-size:13px; font-weight:600; color:var(--text); }
+    .ce-block-actions { margin-left:auto; display:flex; gap:4px; }
+    .ce-block .btn-icon { width:32px; height:32px; font-size:15px; }
+    .ce-block .btn-icon[disabled] { opacity:.35; cursor:not-allowed; }
+    .ce-subrow { border:1px solid var(--border-2); border-radius:var(--radius); padding:10px; display:flex; flex-direction:column; gap:8px; }
+    .ce-subrow legend { font-size:11px; font-weight:600; color:var(--text-2); padding:0 4px; }
+    .ce-listrow { display:flex; gap:6px; align-items:flex-start; }
+    .ce-listrow > .form-group { flex:1; min-width:0; }
+    .ce-menu-wrap { margin-top:12px; }
+    .ce-menu { margin-top:8px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); padding:6px; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:4px; }
+    .ce-menu[hidden] { display:none; }
+    .ce-menu button { text-align:left; background:none; border:1px solid transparent; border-radius:6px; padding:8px 10px; color:var(--text); font-family:inherit; font-size:13px; cursor:pointer; }
+    .ce-menu button:hover { background:var(--surface-2); border-color:var(--border); }
+    .ce-menu button span { display:block; font-size:12px; color:var(--text-2); margin-top:2px; }
+    .ce-lib-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+    .ce-lib-item { background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:6px; cursor:pointer; text-align:left; font-family:inherit; color:var(--text); display:flex; flex-direction:column; gap:4px; }
+    .ce-lib-item:hover { border-color:var(--accent-lt); }
+    .ce-lib-item img { width:100%; height:100px; object-fit:cover; border-radius:4px; }
+    .ce-lib-item span { font-size:11px; color:var(--text-2); overflow-wrap:anywhere; }
+    .ce-lib-overlay { z-index:90; }
+    @media (max-width:640px) {
+      .ce-body { padding:14px 12px; } .ce-head, .ce-foot { padding:10px 12px; }
+      .ce-foot button { flex:1 1 auto; }
+    }
   </style>
 </head>
 <body>
@@ -901,27 +1007,27 @@ $csrf      = csrfToken();
     <section id="section-contenido" class="section">
       <div class="page-header">
         <div class="page-title">Artículos &amp; eBooks</div>
-        <div class="page-subtitle">Gestión de contenido del blog y recursos</div>
+        <div class="page-subtitle">Crea, edita y publica los contenidos de la web sin tocar código</div>
       </div>
+      <div id="ct-notice"></div>
       <div class="content-toolbar">
         <div class="search-wrap">
-          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input class="search-input" type="text" id="ct-search" placeholder="Buscar por título...">
+          <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="search-input" type="text" id="ct-search" placeholder="Buscar por título..." aria-label="Buscar por título">
         </div>
-        <select class="toolbar-select" id="ct-type-filter">
+        <select class="toolbar-select" id="ct-type-filter" aria-label="Filtrar por tipo">
           <option value="all">Todos los tipos</option>
           <option value="article">Solo artículos</option>
           <option value="ebook">Solo eBooks</option>
         </select>
-        <button class="btn-primary" id="btn-new-article" onclick="openArticleModal(null)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Nuevo
-        </button>
-        <a id="btn-export-ts" class="btn-export" href="#" onclick="exportTs(event)">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Exportar .ts
-        </a>
-        <span class="table-info" id="ct-info"></span>
+        <select class="toolbar-select" id="ct-status-filter" aria-label="Filtrar por estado">
+          <option value="all">Todos los estados</option>
+          <option value="draft">Borradores</option>
+          <option value="published">Publicados</option>
+        </select>
+        <button class="btn-primary" type="button" id="btn-new-article" onclick="ceOpen(0, 'article')">+ Nuevo artículo</button>
+        <button class="btn-primary" type="button" id="btn-new-ebook" onclick="ceOpen(0, 'ebook')">+ Nuevo eBook</button>
+        <span class="table-info" id="ct-info" role="status" aria-live="polite"></span>
       </div>
       <div id="ct-list"></div>
     </section>
@@ -929,132 +1035,23 @@ $csrf      = csrfToken();
   </main>
 </div>
 
-<!-- Article modal -->
-<div class="modal-overlay" id="article-modal-overlay" onclick="closeArticleModal(event)">
-  <div class="modal" id="article-modal">
-    <div class="modal-header">
-      <span class="modal-title" id="article-modal-title">Nuevo artículo</span>
-      <button class="btn-close" onclick="closeArticleModalDirect()" title="Cerrar">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+<!-- Editor de contenido -->
+<div class="ce-overlay" id="ce-overlay">
+  <div class="ce-dialog" id="ce-dialog" role="dialog" aria-modal="true" aria-labelledby="ce-title">
+    <div class="ce-head">
+      <div>
+        <h2 id="ce-title">Contenido</h2>
+        <div class="ce-head-info"><span id="ce-badge"></span><span id="ce-state" class="ce-state" role="status" aria-live="polite"></span></div>
+      </div>
+      <button class="btn-close" type="button" onclick="ceRequestClose()" aria-label="Cerrar el editor" title="Cerrar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
-    <div class="modal-body">
-
-      <!-- Meta fields -->
-      <div class="form-row three">
-        <div class="form-group">
-          <label class="form-label">Slug *</label>
-          <input class="form-input" type="text" id="f-slug" placeholder="mi-articulo">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tipo *</label>
-          <select class="form-select" id="f-type">
-            <option value="article">Artículo</option>
-            <option value="ebook">eBook</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Publicado</label>
-          <input class="form-input" type="date" id="f-published-at">
-        </div>
-      </div>
-      <div class="form-row three">
-        <div class="form-group">
-          <label class="form-label">Autor</label>
-          <input class="form-input" type="text" id="f-author" placeholder="Nombre Apellido">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Rol del autor</label>
-          <input class="form-input" type="text" id="f-author-role" placeholder="COO de yutopias systems">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tiempo lectura (min)</label>
-          <input class="form-input" type="number" id="f-reading-time" min="0" value="5">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Imagen portada (ruta)</label>
-          <input class="form-input" type="text" id="f-cover-image" placeholder="/images/articles/mi-articulo.jpg">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Alt imagen</label>
-          <input class="form-input" type="text" id="f-cover-alt">
-        </div>
-      </div>
-      <div class="form-row three">
-        <div class="form-group">
-          <label class="form-label">Categorías</label>
-          <div style="display:flex;flex-direction:column;gap:4px;margin-top:2px">
-            <label class="form-checkbox-row"><input type="checkbox" class="f-cat" value="datos"> <span>Datos</span></label>
-            <label class="form-checkbox-row"><input type="checkbox" class="f-cat" value="sostenibilidad"> <span>Sostenibilidad</span></label>
-            <label class="form-checkbox-row"><input type="checkbox" class="f-cat" value="tecnologia"> <span>Tecnología</span></label>
-            <label class="form-checkbox-row"><input type="checkbox" class="f-cat" value="estrategia"> <span>Estrategia</span></label>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Orden (mayor = primero)</label>
-          <input class="form-input" type="number" id="f-sort-order" value="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Opciones</label>
-          <label class="form-checkbox-row" style="margin-top:6px"><input type="checkbox" id="f-featured"> <span>Destacado</span></label>
-        </div>
-      </div>
-
-      <!-- Translations -->
-      <div style="margin-top:16px;margin-bottom:8px;font-size:11px;font-weight:500;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em">Traducciones</div>
-      <div class="locale-tabs">
-        <div class="locale-tab active" data-locale="es">ES</div>
-        <div class="locale-tab" data-locale="en">EN</div>
-        <div class="locale-tab" data-locale="ca">CA</div>
-      </div>
-      <?php foreach (["es","en","ca"] as $loc): ?>
-      <div class="locale-panel <?= $loc === "es" ? "active" : "" ?>" id="locale-panel-<?= $loc ?>">
-        <div class="form-row full" style="margin-bottom:10px">
-          <div class="form-group">
-            <label class="form-label">Título</label>
-            <input class="form-input" type="text" id="f-title-<?= $loc ?>">
-          </div>
-        </div>
-        <div class="form-row full" style="margin-bottom:10px">
-          <div class="form-group">
-            <label class="form-label">Extracto</label>
-            <textarea class="form-textarea" id="f-excerpt-<?= $loc ?>" rows="2"></textarea>
-          </div>
-        </div>
-        <div class="form-row" style="margin-bottom:10px">
-          <div class="form-group">
-            <label class="form-label">SEO Title</label>
-            <input class="form-input" type="text" id="f-seo-title-<?= $loc ?>">
-          </div>
-          <div class="form-group">
-            <label class="form-label">SEO Description</label>
-            <input class="form-input" type="text" id="f-seo-desc-<?= $loc ?>">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Contenido</label>
-          <div class="sections-builder" id="sections-<?= $loc ?>"></div>
-          <div class="add-section-bar">
-            <button class="btn-add-section" onclick="addSection('<?= $loc ?>','paragraph')">+ Párrafo</button>
-            <button class="btn-add-section" onclick="addSection('<?= $loc ?>','heading')">+ Título</button>
-            <button class="btn-add-section" onclick="addSection('<?= $loc ?>','list')">+ Lista</button>
-            <button class="btn-add-section" onclick="addSection('<?= $loc ?>','quote')">+ Cita</button>
-            <button class="btn-add-section" onclick="addSection('<?= $loc ?>','callout')">+ Callout</button>
-          </div>
-        </div>
-      </div>
-      <?php endforeach; ?>
-
-    </div>
-    <div class="modal-footer">
-      <input type="hidden" id="f-article-id" value="">
-      <button class="btn-export" onclick="closeArticleModalDirect()">Cancelar</button>
-      <button class="btn-primary" onclick="saveArticle()">Guardar</button>
-    </div>
+    <div class="ce-body" id="ce-body"></div>
+    <div class="ce-foot" id="ce-foot"></div>
   </div>
 </div>
+<div class="sr-only" id="ce-live" role="status" aria-live="polite"></div>
 
 <!-- Drawer overlay + panel -->
 <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
@@ -1896,296 +1893,1062 @@ async function loadDashboard() {
 document.querySelectorAll(".nav-item").forEach(el => {
   el.addEventListener("click", () => {
     const sec = el.dataset.section;
-    if (sec === "contenido" && !gridsInited["contenido"]) {
-      gridsInited["contenido"] = true;
-      loadContentList();
-    }
+    // The generic handler above marks the section as initialised first, so the list is
+    // loaded here on every visit (also keeps it fresh after edits elsewhere).
+    if (sec === "contenido") loadContentList();
   });
 });
 
-// ─── Content list ─────────────────────────────────────────────────────────────
-let contentItems = [];
+// ─── Artículos y eBooks: utilidades ──────────────────────────────────────────
+const CE_LOCALES = ["es", "en", "ca"];
+const CE_LOCALE_NAMES = { es: "Español", en: "Inglés", ca: "Catalán" };
+const CE_CATEGORIES = [["datos", "Datos"], ["sostenibilidad", "Sostenibilidad"], ["tecnologia", "Tecnología"], ["estrategia", "Estrategia"]];
+const CE_MAX_IMAGE_BYTES = 8 * 1048576;
+const CE_MAX_PDF_BYTES = 40 * 1048576;
+const CE_MAX_WIDTH = 2400;
+const CE_MARKS_HELP = "Puedes usar **negrita** y [texto del enlace](https://enlace).";
 
-async function loadContentList() {
-  const type = document.getElementById("ct-type-filter").value;
-  const res = await api({ action: "list_articles", limit: 200, type });
-  contentItems = res.data || [];
-  renderContentList();
-  document.getElementById("ct-info").textContent = `${res.total} registros`;
+let ceSiteBase = "https://yutopias.com";
+let ceUidCounter = 0;
+const ceUid = (p) => p + "-" + (++ceUidCounter);
+
+// Construye elementos con la API del DOM: el contenido del usuario siempre va como texto.
+function ceEl(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === false || v == null) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "value") el.value = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid);
+  }
+  return el;
 }
 
+// replaceChildren that ignores null/false (optional children).
+function ceFill(el, ...kids) { el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); }
+
+function ceSlugify(s) {
+  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120).replace(/-+$/, "");
+}
+function ceFold(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+function ceDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; }
+function ceBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function ceAnnounce(msg) { const l = document.getElementById("ce-live"); l.textContent = ""; setTimeout(() => { l.textContent = msg; }, 30); }
+
+// Miniatura: los archivos subidos salen de la base de datos; los antiguos, de la web.
+function ceMediaSrc(path) {
+  if (!path) return "";
+  const m = /^\/media\/([0-9a-f]{64})\./.exec(path);
+  if (m) return "api.php?action=media_raw&h=" + m[1] + "&_csrf=" + encodeURIComponent(CSRF);
+  return ceSiteBase + path;
+}
+
+class CeError extends Error {
+  constructor(errors, status) { super(errors.join(" ")); this.errors = errors; this.status = status; }
+}
+
+async function ceFetch(action, opts = {}) {
+  const qs = new URLSearchParams({ action, ...(opts.query || {}), _csrf: CSRF });
+  const init = { method: opts.method || "GET" };
+  if (opts.raw !== undefined) { init.body = opts.raw; init.headers = { "Content-Type": "application/octet-stream" }; }
+  else if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers = { "Content-Type": "application/json" }; }
+  let res;
+  try { res = await fetch("api.php?" + qs, init); }
+  catch { throw new CeError(["No se ha podido conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."], 0); }
+  let json = null;
+  try { json = await res.json(); } catch { json = null; }
+  if (json && json.ok) return json;
+  let errors = json && Array.isArray(json.errors) && json.errors.length ? json.errors : null;
+  if (!errors) {
+    if (!json || res.status === 401 || res.status === 403) errors = ["Tu sesión ha caducado. Recarga la página y vuelve a entrar."];
+    else if (res.status >= 500) errors = ["Error del servidor. Vuelve a intentarlo en unos minutos."];
+    else errors = ["No se ha podido completar la acción."];
+  }
+  throw new CeError(errors, res.status);
+}
+
+// ─── Capas (editor, biblioteca): Escape y foco atrapado ──────────────────────
+const ceLayers = [];
+const CE_FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function cePushLayer(overlay, dialog, onEscape) {
+  const layer = { overlay, dialog, onEscape, opener: document.activeElement };
+  ceLayers.push(layer);
+  overlay.classList.add("open");
+  document.body.style.overflow = "hidden";
+  return layer;
+}
+function cePopLayer(layer) {
+  const i = ceLayers.indexOf(layer);
+  if (i >= 0) ceLayers.splice(i, 1);
+  layer.overlay.classList.remove("open");
+  if (!ceLayers.length) document.body.style.overflow = "";
+  if (layer.opener && document.contains(layer.opener)) layer.opener.focus();
+}
+document.addEventListener("keydown", (e) => {
+  const L = ceLayers[ceLayers.length - 1];
+  if (!L) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); L.onEscape(); return; }
+  if (e.key !== "Tab") return;
+  const items = [...L.dialog.querySelectorAll(CE_FOCUSABLE)].filter(x => x.offsetParent !== null);
+  if (!items.length) { e.preventDefault(); return; }
+  const first = items[0], last = items[items.length - 1];
+  if (!L.dialog.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}, true);
+
+// ─── Bloques (contrato C1) ───────────────────────────────────────────────────
+// kind: line | short | area | level | style | media | textlist | rows
+const CE_BLOCKS = {
+  paragraph: { name: "Párrafo", desc: "Texto normal del artículo.",
+    fields: [{ k: "text", label: "Texto", kind: "area", rows: 5, marks: true }] },
+  lead: { name: "Párrafo de entrada", desc: "Primer párrafo, en tamaño mayor, para abrir el artículo.",
+    fields: [{ k: "text", label: "Texto", kind: "area", rows: 4, marks: true }] },
+  heading: { name: "Subtítulo", desc: "Título de una sección (nivel 2) o de un apartado (nivel 3).",
+    fields: [{ k: "level", label: "Nivel", kind: "level" }, { k: "text", label: "Texto del subtítulo", kind: "line" }] },
+  list: { name: "Lista", desc: "Lista con viñetas o numerada.",
+    fields: [{ k: "style", label: "Tipo de lista", kind: "style" },
+      { k: "items", label: "Elementos", kind: "textlist", itemName: "Elemento", addLabel: "+ Añadir elemento", marks: true }] },
+  quote: { name: "Cita", desc: "Cita textual con la persona que la dijo.",
+    fields: [{ k: "text", label: "Cita", kind: "area", rows: 3, marks: true }, { k: "attribution", label: "Autor de la cita", kind: "line" }] },
+  callout: { name: "Recuadro", desc: "Texto destacado en un recuadro, por ejemplo «Lo que puedes hacer esta semana».",
+    fields: [{ k: "text", label: "Texto del recuadro", kind: "area", rows: 4, marks: true }] },
+  image: { name: "Imagen", desc: "Imagen dentro del texto, con descripción y pie de foto.",
+    fields: [{ k: "src", label: "Imagen", kind: "media" },
+      { k: "alt", label: "Texto alternativo (describe la imagen)", kind: "line" }, { k: "caption", label: "Pie de foto", kind: "line" }] },
+  stats: { name: "Cifras", desc: "De 1 a 4 datos grandes con su explicación.",
+    fields: [{ k: "items", label: "Cifras", kind: "rows", rowName: "Cifra", addLabel: "+ Añadir cifra", max: 4,
+      cols: [{ k: "value", label: "Dato (por ejemplo −48 %)", kind: "short" }, { k: "label", label: "Explicación", kind: "line" }] }] },
+  card: { name: "Tarjeta de certificación", desc: "Sello o certificación con su título, subtítulo, nota y texto.",
+    fields: [{ k: "badgeTitle", label: "Título del sello (por ejemplo LEED Platinum)", kind: "short" },
+      { k: "badgeSubtitle", label: "Subtítulo del sello", kind: "short" }, { k: "badgeNote", label: "Nota del sello", kind: "short" },
+      { k: "eyebrow", label: "Antetítulo de la tarjeta", kind: "line" }, { k: "text", label: "Texto", kind: "area", rows: 4, marks: true },
+      { k: "footnote", label: "Nota al pie", kind: "area", rows: 2, marks: true }] },
+  statement: { name: "Frase destacada", desc: "Texto grande sobre fondo oscuro con una parte en verde.",
+    fields: [{ k: "text", label: "Texto principal (en blanco)", kind: "area", rows: 3 },
+      { k: "accent", label: "Parte destacada (en verde, a continuación del texto)", kind: "area", rows: 2 }] },
+  steps: { name: "Pasos", desc: "Lista numerada de pasos con un título.",
+    fields: [{ k: "title", label: "Título", kind: "line" },
+      { k: "items", label: "Pasos", kind: "textlist", itemName: "Paso", addLabel: "+ Añadir paso", marks: true }] },
+  faq: { name: "Preguntas frecuentes", desc: "Preguntas con sus respuestas.",
+    fields: [{ k: "title", label: "Título", kind: "line" },
+      { k: "items", label: "Preguntas", kind: "rows", rowName: "Pregunta", addLabel: "+ Añadir pregunta",
+        cols: [{ k: "q", label: "Pregunta", kind: "line" }, { k: "a", label: "Respuesta", kind: "area", rows: 3, marks: true }] }] },
+  references: { name: "Referencias", desc: "Fuentes y enlaces, cada uno con su nota.",
+    fields: [{ k: "title", label: "Título", kind: "line" },
+      { k: "items", label: "Referencias", kind: "rows", rowName: "Referencia", addLabel: "+ Añadir referencia",
+        cols: [{ k: "label", label: "Nombre de la fuente", kind: "line" }, { k: "url", label: "Enlace (https://…)", kind: "line", type: "url" },
+          { k: "note", label: "Nota", kind: "line" }] }] },
+  author: { name: "Ficha del autor", desc: "Foto, nombre, biografía y LinkedIn de la ficha.",
+    note: "La foto, el nombre, el cargo y el LinkedIn se toman de la sección «Autor» de más arriba.",
+    fields: [{ k: "bio", label: "Biografía", kind: "area", rows: 4, marks: true }] },
+  cta: { name: "Llamada a la acción", desc: "Título, texto y un botón con enlace.",
+    fields: [{ k: "title", label: "Título", kind: "line" }, { k: "text", label: "Texto", kind: "area", rows: 3, marks: true },
+      { k: "buttonLabel", label: "Texto del botón", kind: "short" }, { k: "buttonUrl", label: "Enlace del botón (https://…)", kind: "line", type: "url" }] },
+};
+
+function ceEmptyRow(cols) { const r = {}; cols.forEach(c => { r[c.k] = ""; }); return r; }
+function ceNewBlock(type) {
+  const b = { type };
+  for (const f of CE_BLOCKS[type].fields) {
+    if (f.kind === "level") b[f.k] = 2;
+    else if (f.kind === "style") b[f.k] = "bullet";
+    else if (f.kind === "textlist") b[f.k] = [""];
+    else if (f.kind === "rows") b[f.k] = [ceEmptyRow(f.cols)];
+    else b[f.k] = "";
+  }
+  return b;
+}
+// Completa lo que falte de un bloque guardado.
+function ceNormBlock(raw) {
+  if (!raw || !CE_BLOCKS[raw.type]) return null;
+  const b = ceNewBlock(raw.type);
+  for (const f of CE_BLOCKS[raw.type].fields) {
+    const v = raw[f.k];
+    if (f.kind === "level") b[f.k] = Number(v) === 3 ? 3 : 2;
+    else if (f.kind === "style") b[f.k] = v === "number" ? "number" : "bullet";
+    else if (f.kind === "textlist") b[f.k] = Array.isArray(v) ? v.map(x => String(x ?? "")) : [];
+    else if (f.kind === "rows") b[f.k] = Array.isArray(v) ? v.map(r => { const o = ceEmptyRow(f.cols); f.cols.forEach(c => { o[c.k] = String((r && r[c.k]) ?? ""); }); return o; }) : [];
+    else b[f.k] = String(v ?? "");
+  }
+  return b;
+}
+function ceBlockHasContent(b) {
+  return CE_BLOCKS[b.type].fields.some(f => {
+    if (f.kind === "level" || f.kind === "style") return false;
+    if (f.kind === "textlist") return b[f.k].some(x => x.trim() !== "");
+    if (f.kind === "rows") return b[f.k].some(r => Object.values(r).some(x => String(x).trim() !== ""));
+    return String(b[f.k] || "").trim() !== "";
+  });
+}
+
+function ceBlankTr() { return { title: "", kicker: "", excerpt: "", seo_title: "", seo_description: "", cover_alt: "", cover_caption: "", blocks: [] }; }
+function ceBlankItem(type) {
+  return { id: 0, slug: "", type, status: "draft", published_at: new Date().toISOString().slice(0, 10), reading_time_min: 5,
+    categories: [], featured: false, sort_order: 0, cover_src: "", pdf_src: "", author_name: "", author_role: "",
+    author_photo: "", author_linkedin: "", translations: { es: ceBlankTr(), en: ceBlankTr(), ca: ceBlankTr() } };
+}
+function ceNormItem(it) {
+  const out = { ...ceBlankItem(it.type === "ebook" ? "ebook" : "article"), ...it };
+  out.categories = Array.isArray(it.categories) ? [...it.categories] : [];
+  out.translations = {};
+  for (const loc of CE_LOCALES) {
+    const t = (it.translations || {})[loc] || {};
+    const tr = { ...ceBlankTr() };
+    for (const k of Object.keys(tr)) if (k !== "blocks") tr[k] = String(t[k] ?? "");
+    tr.blocks = (Array.isArray(t.blocks) ? t.blocks : []).map(ceNormBlock).filter(Boolean);
+    out.translations[loc] = tr;
+  }
+  return out;
+}
+function ceLocaleComplete(tr, type) {
+  return tr.title.trim() !== "" && tr.excerpt.trim() !== "" && (type === "ebook" || tr.blocks.length > 0);
+}
+function ceTrHasContent(tr) {
+  return ["title", "kicker", "excerpt", "seo_title", "seo_description", "cover_alt", "cover_caption"].some(k => tr[k].trim() !== "") || tr.blocks.length > 0;
+}
+
+// ─── Subida de archivos ──────────────────────────────────────────────────────
+const CE_IMG_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+
+function ceCheckFile(file, kind) {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (kind === "pdf") {
+    if (file.type !== "application/pdf" && ext !== "pdf") throw new CeError(["Este archivo no es un PDF. Elige un archivo con extensión .pdf."], 0);
+    if (file.size > CE_MAX_PDF_BYTES) throw new CeError([`El PDF pesa ${ceBytes(file.size)}; el máximo es ${ceBytes(CE_MAX_PDF_BYTES)}.`], 0);
+    return file.type === "application/pdf" ? file : new File([file], file.name, { type: "application/pdf" });
+  }
+  if (file.type === "image/svg+xml" || ext === "svg") throw new CeError(["Las imágenes SVG no están permitidas. Usa una imagen JPG, PNG, WebP o GIF."], 0);
+  const mime = CE_IMG_TYPES[ext] || (Object.values(CE_IMG_TYPES).includes(file.type) ? file.type : "");
+  if (!mime || (file.type && file.type !== mime && !Object.values(CE_IMG_TYPES).includes(file.type))) {
+    throw new CeError(["Formato de imagen no admitido. Usa JPG, PNG, WebP o GIF."], 0);
+  }
+  return file.type === mime ? file : new File([file], file.name, { type: mime });
+}
+
+async function ceDownscale(file) {
+  if (file.type === "image/gif") return file;
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { return file; }
+  if (bmp.width <= CE_MAX_WIDTH) { if (bmp.close) bmp.close(); return file; }
+  const w = CE_MAX_WIDTH, h = Math.round(bmp.height * w / bmp.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  canvas.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  const type = file.type === "image/png" ? "image/png" : file.type === "image/webp" ? "image/webp" : "image/jpeg";
+  const blob = await new Promise(r => canvas.toBlob(r, type, 0.9));
+  if (!blob || blob.type !== type) return file;
+  return new File([blob], file.name, { type });
+}
+
+async function ceSha256(buf) {
+  if (!window.crypto || !crypto.subtle) throw new CeError(["Tu navegador no permite subir archivos desde esta dirección (hace falta una conexión segura, HTTPS)."], 0);
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ceUpload(file, kind, onProgress) {
+  let f = ceCheckFile(file, kind);
+  if (kind === "image") {
+    f = await ceDownscale(f);
+    if (f.size > CE_MAX_IMAGE_BYTES) throw new CeError([`La imagen pesa ${ceBytes(f.size)}; el máximo es ${ceBytes(CE_MAX_IMAGE_BYTES)}. Prueba con una imagen más pequeña.`], 0);
+  }
+  onProgress(0.02);
+  const buf = await f.arrayBuffer();
+  const sha256 = await ceSha256(buf);
+  onProgress(0.05);
+  const begin = await ceFetch("media_begin", { method: "POST", body: { name: f.name, size: f.size, kind, sha256 } });
+  if (begin.done) { onProgress(1); return begin.media; }
+  const { id, chunkSize, chunks } = begin;
+  for (let seq = 0; seq < chunks; seq++) {
+    const part = buf.slice(seq * chunkSize, (seq + 1) * chunkSize);
+    let lastErr = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try { await ceFetch("media_chunk", { method: "POST", query: { id, seq }, raw: part }); lastErr = null; break; }
+      catch (e) {
+        lastErr = e;
+        if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) break;
+        await new Promise(r => setTimeout(r, 400 * attempt));
+      }
+    }
+    if (lastErr) throw lastErr;
+    onProgress(0.05 + 0.9 * (seq + 1) / chunks);
+  }
+  const fin = await ceFetch("media_finish", { method: "POST", body: { id } });
+  onProgress(1);
+  return fin.media;
+}
+
+// ─── Lista ───────────────────────────────────────────────────────────────────
+let contentItems = [];
+let ceListLoaded = false;
+
+function ceNotice(kind, text, dismissible) {
+  const box = document.getElementById("ct-notice");
+  box.replaceChildren();
+  if (!text) return;
+  const children = [ceEl("span", { text })];
+  if (dismissible) children.push(ceEl("button", { class: "btn-edit", type: "button", text: "Cerrar aviso", onclick: () => box.replaceChildren() }));
+  box.append(ceEl("div", { class: "ce-notice" + (kind === "error" ? " error" : ""), role: kind === "error" ? "alert" : "status" }, children));
+}
+
+async function loadContentList() {
+  const list = document.getElementById("ct-list");
+  if (!ceListLoaded) list.replaceChildren(ceEl("div", { class: "empty", text: "Cargando contenidos…" }));
+  try {
+    const res = await ceFetch("content_list");
+    contentItems = res.data || [];
+    ceSiteBase = res.siteBase || ceSiteBase;
+    ceListLoaded = true;
+    if (res.seeded > 0) ceNotice("ok", `Se han cargado ${res.seeded} contenidos iniciales`, true);
+    renderContentList();
+  } catch (e) {
+    list.replaceChildren(ceEl("div", { class: "empty", text: "No se han podido cargar los contenidos." }));
+    ceNotice("error", e.errors.join(" "), false);
+  }
+}
+
+function ceFirstLocale(r) { return (r.locales && r.locales[0]) || "es"; }
+function ceWebUrl(r) { return `${ceSiteBase}/${ceFirstLocale(r)}/resources/${r.slug}/`; }
+
 function renderContentList() {
-  const search = (document.getElementById("ct-search").value || "").toLowerCase();
-  const filtered = search
-    ? contentItems.filter(r => (r.title || "").toLowerCase().includes(search) || (r.slug || "").toLowerCase().includes(search))
-    : contentItems;
+  const q = ceFold(document.getElementById("ct-search").value.trim());
+  const type = document.getElementById("ct-type-filter").value;
+  const status = document.getElementById("ct-status-filter").value;
+  const rows = contentItems.filter(r =>
+    (type === "all" || r.type === type) && (status === "all" || r.status === status) &&
+    (!q || ceFold(r.title).includes(q) || ceFold(r.slug).includes(q)));
+  document.getElementById("ct-info").textContent = `${rows.length} de ${contentItems.length} contenidos`;
 
   const list = document.getElementById("ct-list");
-  if (filtered.length === 0) {
-    list.innerHTML = '<div class="empty">Sin resultados</div>';
+  if (!rows.length) {
+    list.replaceChildren(ceEl("div", { class: "empty", text: contentItems.length
+      ? "Ningún contenido coincide con la búsqueda o los filtros."
+      : "Todavía no hay contenidos. Crea el primero con «+ Nuevo artículo» o «+ Nuevo eBook»." }));
     return;
   }
+  const ul = ceEl("ul", { class: "ce-list" });
+  for (const r of rows) {
+    const published = r.status === "published";
+    const title = r.title || "(Sin título)";
+    const thumb = r.cover_src
+      ? ceEl("img", { class: "ce-thumb", src: ceMediaSrc(r.cover_src), alt: "", loading: "lazy" })
+      : ceEl("div", { class: "ce-thumb", text: "Sin portada" });
+    const chips = ceEl("span", { class: "ce-chips", role: "group", "aria-label": "Idiomas completos" },
+      CE_LOCALES.map(l => {
+        const on = (r.locales || []).includes(l);
+        return ceEl("span", { class: "ce-chip" + (on ? " on" : ""), title: `${CE_LOCALE_NAMES[l]}: ${on ? "completo" : "incompleto"}` },
+          l.toUpperCase(), ceEl("span", { class: "sr-only", text: on ? " completo" : " incompleto" }));
+      }));
+    const meta = ceEl("div", { class: "ce-meta" },
+      ceEl("span", { class: "type-badge " + r.type, text: r.type === "ebook" ? "eBook" : "Artículo" }),
+      ceEl("span", { class: "ce-badge " + (published ? "published" : "draft"), text: published ? "Publicado" : "Borrador" }),
+      chips, ceEl("span", { text: ceDate(r.published_at) }));
+    const info = ceEl("div", {}, ceEl("div", { class: "ce-title", text: title }), ceEl("div", { class: "ce-slug", text: "/" + r.slug }), meta);
+    if (r.problems && r.problems.length) {
+      info.append(ceEl("div", { class: "ce-problems" }, ceEl("span", { "aria-hidden": "true", text: "⚠ " }),
+        ceEl("span", { text: (published ? "Atención: " : "Para publicar: ") + r.problems.join(" ") })));
+    }
+    const actions = ceEl("div", { class: "ce-actions" },
+      ceEl("button", { class: "btn-edit", type: "button", text: "Editar", "aria-label": `Editar ${title}`, onclick: () => ceOpen(r.id) }),
+      ceEl("button", { class: "btn-edit", type: "button", text: "Vista previa", "aria-label": `Vista previa de ${title}`, onclick: () => ceListPreview(r) }),
+      published ? ceEl("button", { class: "btn-edit", type: "button", text: "Ver en la web", "aria-label": `Ver en la web ${title}`,
+        onclick: () => window.open(ceWebUrl(r), "_blank", "noopener") }) : null,
+      ceEl("button", { class: "btn-edit", type: "button", text: published ? "Despublicar" : "Publicar",
+        "aria-label": `${published ? "Despublicar" : "Publicar"} ${title}`, onclick: () => ceListStatus(r, published ? "draft" : "published") }),
+      ceEl("button", { class: "btn-danger", type: "button", text: "Eliminar", "aria-label": `Eliminar ${title}`, onclick: () => ceListDelete(r) }));
+    ul.append(ceEl("li", { class: "ce-row" }, thumb, info, actions));
+  }
+  list.replaceChildren(ul);
+}
 
-  list.innerHTML = `
-    <table style="width:100%;border-collapse:collapse">
-      <thead>
-        <tr style="border-bottom:1px solid var(--border)">
-          <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-3);font-weight:500;white-space:nowrap">Tipo</th>
-          <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-3);font-weight:500">Slug</th>
-          <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-3);font-weight:500">Título (ES)</th>
-          <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-3);font-weight:500;white-space:nowrap">Publicado</th>
-          <th style="padding:8px 12px;text-align:left;font-size:11px;color:var(--text-3);font-weight:500">Autor</th>
-          <th style="padding:8px 12px;text-align:right;font-size:11px;color:var(--text-3);font-weight:500">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${filtered.map(r => `
-          <tr style="border-bottom:1px solid var(--border);transition:background .1s" onmouseenter="this.style.background='var(--surface-2)'" onmouseleave="this.style.background=''">
-            <td style="padding:10px 12px"><span class="type-badge ${r.type}">${r.type === "ebook" ? "eBook" : "Artículo"}</span></td>
-            <td style="padding:10px 12px;font-size:12px;color:var(--text-2);font-family:monospace">${esc(r.slug)}</td>
-            <td style="padding:10px 12px;font-size:12px;color:var(--text);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.title || "—")}</td>
-            <td style="padding:10px 12px;font-size:12px;color:var(--text-3);white-space:nowrap">${esc(r.published_at)}</td>
-            <td style="padding:10px 12px;font-size:12px;color:var(--text-3)">${esc(r.author)}</td>
-            <td style="padding:10px 12px;text-align:right;white-space:nowrap;display:flex;justify-content:flex-end;gap:6px">
-              <button class="btn-edit" onclick="openArticleModal(${r.id})">Editar</button>
-              <button class="btn-danger" onclick="deleteArticle(${r.id}, '${esc(r.slug)}')">Eliminar</button>
-            </td>
-          </tr>`).join("")}
-      </tbody>
-    </table>`;
+async function ceListStatus(r, status) {
+  const title = r.title || r.slug;
+  const ask = status === "published"
+    ? `¿Publicar «${title}»? Se verá en la web de inmediato.`
+    : `¿Despublicar «${title}»? Dejará de verse en la web.`;
+  if (!confirm(ask)) return;
+  try {
+    await ceFetch("content_status", { method: "POST", body: { id: r.id, status } });
+    ceNotice("ok", status === "published" ? `«${title}» ya está publicado.` : `«${title}» vuelve a ser un borrador.`, true);
+  } catch (e) {
+    ceNotice("error", `No se ha podido cambiar el estado de «${title}». ` + e.errors.join(" "), false);
+  }
+  loadContentList();
+}
+
+async function ceListDelete(r) {
+  const title = r.title || r.slug;
+  if (!confirm(`¿Eliminar «${title}»? Se borrará en todos los idiomas y no se puede deshacer.`)) return;
+  try {
+    await ceFetch("content_delete", { method: "POST", body: { id: r.id } });
+    ceNotice("ok", `«${title}» se ha eliminado.`, true);
+  } catch (e) { ceNotice("error", e.errors.join(" "), false); }
+  loadContentList();
+}
+
+async function ceListPreview(r) {
+  const win = ceOpenWindow();
+  try {
+    const res = await ceFetch("content_preview", { method: "POST", body: { id: r.id, locale: ceFirstLocale(r) } });
+    if (!win) { ceNotice("error", "El navegador ha bloqueado la ventana de la vista previa. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.", false); return; }
+    ceNavigate(win, res.url);
+  } catch (e) { if (win) win.close(); ceNotice("error", e.errors.join(" "), false); }
+}
+
+// La ventana se abre dentro del clic (si no, el navegador bloquea la ventana emergente) y se dirige después.
+function ceOpenWindow() {
+  const win = window.open("", "_blank");
+  if (win) {
+    try { win.opener = null; win.document.title = "Vista previa"; win.document.body.textContent = "Preparando la vista previa…"; } catch { /* ignorar */ }
+  }
+  return win;
+}
+function ceNavigate(win, url) {
+  if (win) win.location.href = url;
 }
 
 document.getElementById("ct-search").addEventListener("input", renderContentList);
-document.getElementById("ct-type-filter").addEventListener("change", () => {
-  if (gridsInited["contenido"]) loadContentList();
-});
+document.getElementById("ct-type-filter").addEventListener("change", renderContentList);
+document.getElementById("ct-status-filter").addEventListener("change", renderContentList);
 
-// ─── Export TS ────────────────────────────────────────────────────────────────
-function exportTs(e) {
-  e.preventDefault();
-  window.open("api.php?action=export_articles_ts&_csrf=" + encodeURIComponent(CSRF), "_blank");
+// ─── Editor ──────────────────────────────────────────────────────────────────
+const CE = { item: null, dirty: false, slugTouched: false, originalSlug: "", locale: "es", busy: false, uploads: 0,
+  mediaMeta: {}, layer: null, menuOpen: false, loaded: false, changed: false };
+
+function ceTouch() {
+  CE.dirty = true;
+  ceRenderHead();
 }
 
-// ─── Delete article ───────────────────────────────────────────────────────────
-async function deleteArticle(id, slug) {
-  if (!confirm(`¿Eliminar "${slug}"? Esta acción no se puede deshacer.`)) return;
-  await fetch("api.php?_csrf=" + encodeURIComponent(CSRF), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "delete_article", id, _csrf: CSRF }),
-  });
-  loadContentList();
-}
-
-// ─── Article modal ────────────────────────────────────────────────────────────
-let _sections = { es: [], en: [], ca: [] };
-
-function openArticleModal(id) {
-  _sections = { es: [], en: [], ca: [] };
-  clearModalForm();
-  document.getElementById("article-modal-title").textContent = id ? "Editar artículo" : "Nuevo artículo";
-  document.getElementById("f-article-id").value = id || "";
-  document.getElementById("article-modal-overlay").classList.add("open");
-  document.body.style.overflow = "hidden";
-
+async function ceOpen(id, type) {
+  CE.item = null; CE.dirty = false; CE.busy = false; CE.uploads = 0; CE.locale = "es"; CE.loaded = false; CE.changed = false; CE.menuOpen = false;
+  document.getElementById("ce-title").textContent = id ? "Editar contenido" : (type === "ebook" ? "Nuevo eBook" : "Nuevo artículo");
+  document.getElementById("ce-badge").replaceChildren();
+  document.getElementById("ce-state").textContent = "";
+  const body = document.getElementById("ce-body");
+  const foot = document.getElementById("ce-foot");
+  body.replaceChildren(ceEl("div", { class: "empty", text: id ? "Cargando…" : "" }));
+  foot.replaceChildren(ceEl("button", { class: "btn-export", type: "button", text: "Cerrar", onclick: ceRequestClose }));
+  CE.layer = cePushLayer(document.getElementById("ce-overlay"), document.getElementById("ce-dialog"), ceOnEscape);
   if (id) {
-    api({ action: "get_article", id }).then(res => {
-      if (!res.data) return;
-      fillModalForm(res.data);
-    });
+    try {
+      const res = await ceFetch("content_get", { query: { id } });
+      ceSiteBase = res.siteBase || ceSiteBase;
+      CE.item = ceNormItem(res.data);
+      CE.slugTouched = true;
+      CE.originalSlug = CE.item.slug;
+    } catch (e) {
+      body.replaceChildren(ceEl("div", { class: "ce-msg error", role: "alert" }, ceEl("strong", { text: "No se ha podido abrir el contenido." }), e.errors.join(" ")));
+      return;
+    }
   } else {
-    document.getElementById("f-published-at").value = new Date().toISOString().slice(0,10);
-    ["es","en","ca"].forEach(loc => renderSectionsBuilder(loc));
+    CE.item = ceBlankItem(type === "ebook" ? "ebook" : "article");
+    CE.slugTouched = false;
+    CE.originalSlug = "";
+  }
+  CE.loaded = true;
+  ceBuild();
+  ceLoadPdfMeta();
+  const first = body.querySelector("input,select,textarea");
+  if (first) first.focus();
+}
+
+function ceOnEscape() {
+  if (CE.menuOpen) { ceCloseMenu(true); return; }
+  ceRequestClose();
+}
+
+function ceRequestClose() {
+  if (CE.busy) return;
+  if (CE.uploads > 0 && !confirm("Hay una subida en curso. Si cierras ahora se perderá. ¿Cerrar de todos modos?")) return;
+  if (CE.dirty && !confirm("Tienes cambios sin guardar. Si cierras ahora se perderán. ¿Cerrar de todos modos?")) return;
+  ceForceClose();
+}
+function ceForceClose() {
+  CE.dirty = false;
+  if (CE.layer) cePopLayer(CE.layer);
+  CE.layer = null;
+  CE.item = null;
+  if (ceListLoaded) loadContentList();
+}
+window.addEventListener("beforeunload", (e) => { if (CE.layer && CE.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+function ceRenderHead() {
+  const it = CE.item;
+  if (!it) return;
+  document.getElementById("ce-title").textContent = it.id ? "Editar contenido" : (it.type === "ebook" ? "Nuevo eBook" : "Nuevo artículo");
+  const published = it.status === "published";
+  document.getElementById("ce-badge").replaceChildren(
+    ceEl("span", { class: "ce-badge " + (published ? "published" : "draft"), text: published ? "Publicado" : "Borrador" }));
+  const st = document.getElementById("ce-state");
+  if (CE.busy) { st.className = "ce-state"; st.textContent = "Guardando…"; }
+  else if (CE.dirty) { st.className = "ce-state dirty"; st.textContent = "Cambios sin guardar"; }
+  else if (!it.id) { st.className = "ce-state"; st.textContent = "Contenido nuevo, todavía sin guardar"; }
+  else { st.className = "ce-state saved"; st.textContent = "Guardado"; }
+}
+
+function ceRenderFooter() {
+  const it = CE.item;
+  const foot = document.getElementById("ce-foot");
+  const active = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null;
+  const published = it.status === "published";
+  const dis = CE.busy;
+  const btn = (act, cls, text, fn) => ceEl("button", { class: cls, type: "button", "data-act": act, text, onclick: fn, disabled: dis });
+  ceFill(foot, 
+    ceEl("button", { class: "btn-export ce-spacer", type: "button", "data-act": "close", text: "Cerrar", onclick: ceRequestClose, disabled: dis }),
+    btn("preview", "btn-edit", "Vista previa", cePreview),
+    published ? ceEl("button", { class: "btn-edit", type: "button", "data-act": "web", text: "Ver en la web", onclick: ceViewOnWeb, disabled: dis }) : null,
+    published ? btn("unpublish", "btn-edit", "Despublicar", ceUnpublish) : null,
+    btn("save", published ? "btn-edit" : "btn-edit", published ? "Guardar cambios" : "Guardar borrador", () => ceSave(published ? "published" : "draft")),
+    published ? null : btn("publish", "btn-primary", "Publicar", () => ceSave("published")));
+  if (active) { const t = foot.querySelector(`[data-act="${active}"]`); if (t) t.focus(); }
+}
+
+function ceSetBusy(b) { CE.busy = b; ceRenderHead(); ceRenderFooter(); }
+
+function ceShowMsg(kind, title, items) {
+  const box = document.getElementById("ce-msg");
+  if (!box) return;
+  box.className = "ce-msg" + (kind === "error" ? " error" : kind === "warn" ? " warn" : "");
+  box.setAttribute("role", kind === "error" ? "alert" : "status");
+  box.hidden = false;
+  ceFill(box, ceEl("strong", { text: title }), items && items.length ? ceEl("ul", {}, items.map(t => ceEl("li", { text: t }))) : null);
+  if (kind === "error") { document.getElementById("ce-body").scrollTop = 0; box.focus(); }
+}
+function ceClearMsg() { const box = document.getElementById("ce-msg"); if (box) { box.hidden = true; box.replaceChildren(); } }
+
+function ceCompleteLocales() { return CE_LOCALES.filter(l => ceLocaleComplete(CE.item.translations[l], CE.item.type)); }
+
+async function ceSave(status) {
+  if (CE.busy) return false;
+  if (CE.uploads > 0) { ceShowMsg("error", "Espera a que termine la subida del archivo antes de guardar.", []); return false; }
+  ceClearMsg();
+  ceSetBusy(true);
+  const it = CE.item;
+  const payload = { ...it, status };
+  if (!payload.id) delete payload.id;
+  try {
+    const res = await ceFetch("content_save", { method: "POST", body: payload });
+    it.id = res.id;
+    it.status = res.data ? res.data.status : status;
+    if (res.data) { it.slug = res.data.slug; it.updated_at = res.data.updated_at; const si = document.getElementById("ce-slug"); if (si) si.value = it.slug; }
+    CE.originalSlug = it.slug;
+    CE.slugTouched = true;
+    CE.dirty = false;
+    CE.changed = true;
+    CE.busy = false;
+    ceBuildTypeVisibility();
+    ceRenderHead(); ceRenderFooter(); ceUpdateSlugInfo();
+    if (it.status === "published") ceShowMsg("ok", "Contenido publicado. Ya se puede ver en la web.", []);
+    else if (res.problems && res.problems.length) ceShowMsg("warn", "Borrador guardado. Para poder publicarlo todavía falta:", res.problems);
+    else ceShowMsg("ok", "Borrador guardado. Ya se puede publicar.", []);
+    ceAnnounce("Cambios guardados");
+    return true;
+  } catch (e) {
+    CE.busy = false;
+    ceRenderHead(); ceRenderFooter();
+    ceShowMsg("error", status === "published" ? "No se ha podido publicar:" : "No se ha podido guardar:", e.errors);
+    return false;
   }
 }
 
-function closeArticleModal(e) {
-  if (e.target !== document.getElementById("article-modal-overlay")) return;
-  closeArticleModalDirect();
-}
-function closeArticleModalDirect() {
-  document.getElementById("article-modal-overlay").classList.remove("open");
-  document.body.style.overflow = "";
+async function ceUnpublish() {
+  if (!confirm("¿Despublicar este contenido? Dejará de verse en la web y pasará a ser un borrador.")) return;
+  await ceSave("draft");
 }
 
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeArticleModalDirect(); });
-
-// Locale tabs
-document.querySelectorAll(".locale-tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".locale-tab").forEach(t => t.classList.remove("active"));
-    document.querySelectorAll(".locale-panel").forEach(p => p.classList.remove("active"));
-    tab.classList.add("active");
-    document.getElementById("locale-panel-" + tab.dataset.locale).classList.add("active");
-  });
-});
-
-function clearModalForm() {
-  ["f-slug","f-author","f-author-role","f-cover-image","f-cover-alt"].forEach(id => {
-    document.getElementById(id).value = "";
-  });
-  document.getElementById("f-type").value = "article";
-  document.getElementById("f-reading-time").value = "5";
-  document.getElementById("f-sort-order").value = "0";
-  document.getElementById("f-featured").checked = false;
-  document.querySelectorAll(".f-cat").forEach(cb => cb.checked = false);
-  ["es","en","ca"].forEach(loc => {
-    ["title","excerpt","seo-title","seo-desc"].forEach(f => {
-      document.getElementById(`f-${f}-${loc}`).value = "";
-    });
-  });
-  // reset locale tab to ES
-  document.querySelectorAll(".locale-tab").forEach(t => t.classList.toggle("active", t.dataset.locale === "es"));
-  document.querySelectorAll(".locale-panel").forEach(p => p.classList.toggle("active", p.id === "locale-panel-es"));
+function ceViewOnWeb() {
+  const loc = ceCompleteLocales()[0] || "es";
+  window.open(`${ceSiteBase}/${loc}/resources/${CE.item.slug}/`, "_blank", "noopener");
 }
 
-function fillModalForm(data) {
-  document.getElementById("f-slug").value         = data.slug || "";
-  document.getElementById("f-type").value         = data.type || "article";
-  document.getElementById("f-published-at").value = (data.published_at || "").slice(0,10);
-  document.getElementById("f-reading-time").value = data.reading_time_min ?? 5;
-  document.getElementById("f-author").value       = data.author || "";
-  document.getElementById("f-author-role").value  = data.author_role || "";
-  document.getElementById("f-cover-image").value  = data.cover_image || "";
-  document.getElementById("f-cover-alt").value    = data.cover_image_alt || "";
-  document.getElementById("f-sort-order").value   = data.sort_order ?? 0;
-  document.getElementById("f-featured").checked   = !!data.featured;
-
-  const cats = JSON.parse(data.categories || "[]");
-  document.querySelectorAll(".f-cat").forEach(cb => { cb.checked = cats.includes(cb.value); });
-
-  ["es","en","ca"].forEach(loc => {
-    const tr = (data.translations || {})[loc] || {};
-    document.getElementById(`f-title-${loc}`).value     = tr.title || "";
-    document.getElementById(`f-excerpt-${loc}`).value   = tr.excerpt || "";
-    document.getElementById(`f-seo-title-${loc}`).value = tr.seo_title || "";
-    document.getElementById(`f-seo-desc-${loc}`).value  = tr.seo_desc || "";
-    try { _sections[loc] = JSON.parse(tr.content || "[]"); } catch(e) { _sections[loc] = []; }
-    renderSectionsBuilder(loc);
-  });
-}
-
-// ─── Sections builder ─────────────────────────────────────────────────────────
-function renderSectionsBuilder(loc) {
-  const container = document.getElementById("sections-" + loc);
-  const sections  = _sections[loc];
-  if (sections.length === 0) {
-    container.innerHTML = '<div style="font-size:11px;color:var(--text-3);padding:8px 0">Sin secciones. Agregá con los botones de abajo.</div>';
-    return;
+async function cePreview() {
+  if (CE.busy) return;
+  const win = ceOpenWindow();
+  if (CE.dirty || !CE.item.id) {
+    const ok = await ceSave(CE.item.status);
+    if (!ok) { if (win) win.close(); return; }
   }
-  container.innerHTML = sections.map((s, i) => buildSectionHTML(loc, s, i)).join("");
+  try {
+    const res = await ceFetch("content_preview", { method: "POST", body: { id: CE.item.id, locale: CE.locale } });
+    if (!win) { ceShowMsg("warn", "El navegador ha bloqueado la ventana de la vista previa. Permite las ventanas emergentes para este sitio y vuelve a pulsar «Vista previa».", []); return; }
+    ceNavigate(win, res.url);
+  } catch (e) { if (win) win.close(); ceShowMsg("error", "No se ha podido abrir la vista previa:", e.errors); }
 }
 
-function buildSectionHTML(loc, s, i) {
-  const moveUp   = i > 0 ? `<button class="btn-icon" title="Subir" onclick="moveSection('${loc}',${i},-1)">↑</button>` : "";
-  const moveDown = i < _sections[loc].length - 1 ? `<button class="btn-icon" title="Bajar" onclick="moveSection('${loc}',${i},1)">↓</button>` : "";
-  const del      = `<button class="btn-icon danger" title="Eliminar" onclick="removeSection('${loc}',${i})">×</button>`;
-
-  let fields = "";
-  if (s.type === "paragraph" || s.type === "callout") {
-    const escaped = (s.text || "").replace(/"/g, "&quot;");
-    fields = `<textarea class="form-textarea" rows="3" oninput="updateSection('${loc}',${i},'text',this.value)">${esc(s.text || "")}</textarea>`;
-  } else if (s.type === "heading") {
-    const escaped = (s.text || "").replace(/"/g, "&quot;");
-    fields = `
-      <select class="form-select" style="width:80px" onchange="updateSection('${loc}',${i},'level',+this.value)">
-        <option value="2" ${s.level===2?"selected":""}>H2</option>
-        <option value="3" ${s.level===3?"selected":""}>H3</option>
-      </select>
-      <input class="form-input" type="text" value="${escaped}" placeholder="Texto del título" oninput="updateSection('${loc}',${i},'text',this.value)" style="margin-top:6px">`;
-  } else if (s.type === "list") {
-    const items = (s.items || []).join("\n");
-    fields = `<textarea class="form-textarea" rows="4" placeholder="Un ítem por línea" oninput="updateSection('${loc}',${i},'items',this.value.split('\\n'))">${esc(items)}</textarea>`;
-  } else if (s.type === "quote") {
-    const escaped = (s.text || "").replace(/"/g, "&quot;");
-    const attr    = (s.attribution || "").replace(/"/g, "&quot;");
-    fields = `
-      <textarea class="form-textarea" rows="2" placeholder="Texto de la cita" oninput="updateSection('${loc}',${i},'text',this.value)">${esc(s.text || "")}</textarea>
-      <input class="form-input" type="text" value="${attr}" placeholder="Atribución (opcional)" oninput="updateSection('${loc}',${i},'attribution',this.value)" style="margin-top:6px">`;
+// ── Construcción del formulario ──
+function ceField({ label, value, onInput, kind = "line", rows = 3, help, counter, type = "text", id, placeholder, attrs }) {
+  const fid = id || ceUid("f");
+  const group = ceEl("div", { class: "form-group" });
+  group.append(ceEl("label", { class: "form-label", for: fid, text: label }));
+  const descr = [];
+  const common = { id: fid, class: kind === "area" ? "form-textarea" : "form-input", placeholder, ...(attrs || {}) };
+  const input = kind === "area"
+    ? ceEl("textarea", { ...common, rows, style: "min-height:0" })
+    : ceEl("input", { ...common, type });
+  input.value = value ?? "";
+  group.append(input);
+  if (help) { const hid = fid + "-h"; descr.push(hid); group.append(ceEl("span", { class: "ce-help", id: hid, text: help })); }
+  let countEl = null;
+  if (counter) {
+    const cid = fid + "-c"; descr.push(cid);
+    countEl = ceEl("span", { class: "ce-count", id: cid });
+    group.append(countEl);
   }
-
-  return `<div class="section-item" id="sec-${loc}-${i}">
-    <div class="section-item-header">
-      <span class="section-item-type">${s.type}</span>
-      <div class="section-item-actions">${moveUp}${moveDown}${del}</div>
-    </div>
-    ${fields}
-  </div>`;
-}
-
-function addSection(loc, type) {
-  const defaults = {
-    paragraph: { type: "paragraph", text: "" },
-    heading:   { type: "heading",   level: 2, text: "" },
-    list:      { type: "list",      items: [""] },
-    quote:     { type: "quote",     text: "", attribution: "" },
-    callout:   { type: "callout",   text: "" },
+  if (descr.length) input.setAttribute("aria-describedby", descr.join(" "));
+  const refresh = () => {
+    if (!countEl) return;
+    const n = input.value.length;
+    countEl.textContent = `${n} caracteres (recomendado: unos ${counter})`;
+    countEl.classList.toggle("over", n > counter);
   };
-  _sections[loc].push({ ...defaults[type] });
-  renderSectionsBuilder(loc);
+  input.addEventListener("input", () => { onInput(input.value); refresh(); });
+  refresh();
+  group.input = input;
+  return group;
 }
 
-function removeSection(loc, i) {
-  _sections[loc].splice(i, 1);
-  renderSectionsBuilder(loc);
+function ceCard(title, ...kids) { return ceEl("section", { class: "ce-card" }, ceEl("h3", { text: title }), kids); }
+
+function ceBuild() {
+  const it = CE.item;
+  const body = document.getElementById("ce-body");
+  const msg = ceEl("div", { id: "ce-msg", class: "ce-msg", tabindex: "-1", hidden: true });
+
+  // General
+  const typeSel = ceEl("select", { class: "form-select", id: "ce-type" },
+    ceEl("option", { value: "article", text: "Artículo", selected: it.type === "article" }),
+    ceEl("option", { value: "ebook", text: "eBook", selected: it.type === "ebook" }));
+  typeSel.addEventListener("change", () => { it.type = typeSel.value; ceBuildTypeVisibility(); ceUpdateTabs(); ceTouch(); ceRenderLocaleNote(); });
+  const typeGroup = ceEl("div", { class: "form-group" }, ceEl("label", { class: "form-label", for: "ce-type", text: "Tipo de contenido" }), typeSel);
+
+  const slugGroup = ceField({ label: "Dirección en la web", id: "ce-slug", value: it.slug, placeholder: "nadie-transforma-el-sector-solo",
+    onInput: (v) => { CE.slugTouched = true; it.slug = v; ceUpdateSlugInfo(); ceTouch(); }, attrs: { autocomplete: "off", spellcheck: "false" } });
+  slugGroup.append(ceEl("span", { class: "ce-help", id: "ce-slug-url" }), ceEl("span", { class: "ce-warnline", id: "ce-slug-warn" }));
+
+  const dateGroup = ceField({ label: "Fecha de publicación", type: "date", value: it.published_at, onInput: v => { it.published_at = v; ceTouch(); } });
+  const readGroup = ceField({ label: "Minutos de lectura", type: "number", value: it.reading_time_min, attrs: { min: 0, max: 240 },
+    onInput: v => { it.reading_time_min = Math.max(0, Math.min(240, parseInt(v, 10) || 0)); ceTouch(); } });
+  const sortGroup = ceField({ label: "Orden", type: "number", value: it.sort_order, attrs: { min: -999, max: 999 }, help: "Los números mayores salen antes.",
+    onInput: v => { it.sort_order = Math.max(-999, Math.min(999, parseInt(v, 10) || 0)); ceTouch(); } });
+
+  const cats = ceEl("fieldset", { class: "ce-checks" }, ceEl("legend", { text: "Categorías" }),
+    CE_CATEGORIES.map(([val, name]) => {
+      const cb = ceEl("input", { type: "checkbox", value: val });
+      cb.checked = it.categories.includes(val);
+      cb.addEventListener("change", () => {
+        it.categories = cb.checked ? [...it.categories.filter(c => c !== val), val] : it.categories.filter(c => c !== val);
+        ceTouch();
+      });
+      return ceEl("label", { class: "ce-check" }, cb, name);
+    }));
+  const featured = ceEl("input", { type: "checkbox" });
+  featured.checked = !!it.featured;
+  featured.addEventListener("change", () => { it.featured = featured.checked; ceTouch(); });
+  const featuredRow = ceEl("label", { class: "ce-check", style: "margin-top:12px" }, featured, "Destacado (aparece en primer lugar en la web)");
+
+  const general = ceCard("Datos generales", typeGroup && ceEl("div", { class: "ce-grid" }, typeGroup, slugGroup),
+    ceEl("div", { class: "ce-grid" }, dateGroup, readGroup, sortGroup), cats, featuredRow);
+
+  // Portada, PDF, autor
+  const cover = ceCard("Portada", ceMediaField({ label: "Imagen de portada", kind: "image", get: () => it.cover_src, set: v => { it.cover_src = v; },
+    help: "Imagen principal del artículo. Se usa también al compartirlo en redes." }));
+  const pdf = ceCard("PDF del eBook", ceMediaField({ label: "Archivo PDF", kind: "pdf", get: () => it.pdf_src, set: v => { it.pdf_src = v; },
+    help: "Es el archivo que se descarga desde la página del eBook." }));
+  pdf.id = "ce-pdf-card";
+  const author = ceCard("Autor",
+    ceEl("div", { class: "ce-grid" },
+      ceField({ label: "Nombre", value: it.author_name, onInput: v => { it.author_name = v; ceTouch(); } }),
+      ceField({ label: "Cargo", value: it.author_role, onInput: v => { it.author_role = v; ceTouch(); } }),
+      ceField({ label: "URL de LinkedIn", value: it.author_linkedin, type: "url", placeholder: "https://www.linkedin.com/in/…", onInput: v => { it.author_linkedin = v; ceTouch(); } })),
+    ceMediaField({ label: "Foto del autor", kind: "image", get: () => it.author_photo, set: v => { it.author_photo = v; } }));
+
+  // Idiomas
+  const tabs = ceEl("div", { class: "ce-tabs", role: "tablist", "aria-label": "Idioma del contenido", id: "ce-tabs" },
+    CE_LOCALES.map(l => ceEl("button", { class: "ce-tab", type: "button", role: "tab", id: "ce-tab-" + l, "data-loc": l,
+      "aria-controls": "ce-panel", onclick: () => ceSelectLocale(l), onkeydown: ceTabKeys })));
+  const panel = ceEl("div", { id: "ce-panel", role: "tabpanel", tabindex: "0", "aria-labelledby": "ce-tab-es" });
+  const content = ceCard("Contenido por idioma", ceEl("p", { class: "ce-help", style: "margin-bottom:12px",
+    text: "Una pestaña marcada con ✓ está completa y se verá en la web en ese idioma. Si un idioma no está completo, simplemente no se muestra." }), tabs, panel);
+
+  body.replaceChildren(msg, general, cover, pdf, author, content);
+  ceBuildTypeVisibility();
+  ceUpdateSlugInfo();
+  ceSelectLocale(CE.locale);
+  ceRenderHead();
+  ceRenderFooter();
 }
 
-function moveSection(loc, i, dir) {
-  const arr = _sections[loc];
-  const j = i + dir;
+function ceBuildTypeVisibility() {
+  const card = document.getElementById("ce-pdf-card");
+  if (card) card.hidden = CE.item.type !== "ebook";
+  const sel = document.getElementById("ce-type");
+  if (sel) sel.value = CE.item.type;
+  ceRenderHead();
+}
+
+function ceUpdateSlugInfo() {
+  const it = CE.item;
+  const url = document.getElementById("ce-slug-url");
+  if (!url) return;
+  url.textContent = `Dirección completa: ${ceSiteBase}/es/resources/${it.slug || "…"}/`;
+  const warn = document.getElementById("ce-slug-warn");
+  if (it.status === "published" && it.id) {
+    warn.textContent = it.slug !== CE.originalSlug
+      ? "Atención: has cambiado la dirección de un contenido publicado. El enlace antiguo dejará de funcionar."
+      : "Este contenido ya está publicado: si cambias la dirección, el enlace antiguo dejará de funcionar.";
+  } else warn.textContent = "";
+}
+
+function ceTabKeys(e) {
+  const keys = { ArrowRight: 1, ArrowLeft: -1 };
+  if (!(e.key in keys)) return;
+  e.preventDefault();
+  const i = CE_LOCALES.indexOf(e.currentTarget.dataset.loc);
+  const next = CE_LOCALES[(i + keys[e.key] + CE_LOCALES.length) % CE_LOCALES.length];
+  ceSelectLocale(next);
+  document.getElementById("ce-tab-" + next).focus();
+}
+
+function ceUpdateTabs() {
+  if (!CE.item) return;
+  for (const l of CE_LOCALES) {
+    const tab = document.getElementById("ce-tab-" + l);
+    if (!tab) continue;
+    const ok = ceLocaleComplete(CE.item.translations[l], CE.item.type);
+    tab.replaceChildren(CE_LOCALE_NAMES[l] + " (" + l.toUpperCase() + ")",
+      ceEl("span", { class: "ce-dot" + (ok ? " ok" : ""), "aria-hidden": "true", text: ok ? "✓" : "○" }),
+      ceEl("span", { class: "sr-only", text: ok ? "completo" : "incompleto" }));
+    tab.setAttribute("aria-selected", String(l === CE.locale));
+    tab.tabIndex = l === CE.locale ? 0 : -1;
+  }
+  const panel = document.getElementById("ce-panel");
+  if (panel) panel.setAttribute("aria-labelledby", "ce-tab-" + CE.locale);
+}
+
+function ceChanged() { ceUpdateTabs(); ceTouch(); }
+
+function ceSelectLocale(loc) {
+  CE.locale = loc;
+  CE.menuOpen = false;
+  ceUpdateTabs();
+  const it = CE.item;
+  const tr = it.translations[loc];
+  const panel = document.getElementById("ce-panel");
+  const frag = [];
+
+  if (loc !== "es") {
+    frag.push(ceEl("div", { style: "margin-bottom:14px" },
+      ceEl("button", { class: "btn-edit", type: "button", text: "Copiar desde ES", onclick: () => ceCopyFromEs(loc) }),
+      ceEl("span", { class: "ce-help", style: "margin-left:8px", text: "Rellena esta pestaña con el texto en español, para que lo traduzcas." })));
+  }
+  const f = (label, key, opts = {}) => ceField({ label, value: tr[key], onInput: v => {
+    tr[key] = v;
+    if (key === "title" && loc === "es" && !CE.slugTouched && it.status !== "published") {
+      it.slug = ceSlugify(v);
+      const si = document.getElementById("ce-slug"); if (si) si.value = it.slug;
+      ceUpdateSlugInfo();
+    }
+    ceChanged();
+  }, ...opts });
+  frag.push(ceEl("div", { class: "ce-fields" },
+    f("Título", "title"),
+    f("Antetítulo", "kicker", { help: "Texto corto encima del título, por ejemplo la categoría." }),
+    f("Entradilla", "excerpt", { kind: "area", rows: 3, help: "Resumen de dos o tres líneas. Aparece en el listado y al compartir el artículo." }),
+    f("Título SEO", "seo_title", { counter: 60, help: "Título que verán en Google. Si lo dejas vacío se usa el título." }),
+    f("Descripción SEO", "seo_description", { kind: "area", rows: 2, counter: 155, help: "Texto que verán en Google bajo el título." }),
+    f("Texto alternativo de la portada", "cover_alt", { help: "Describe la imagen para personas que no pueden verla." }),
+    f("Pie de foto de la portada", "cover_caption")));
+
+  const blocksBox = ceEl("div", { class: "ce-blocks", id: "ce-blocks" });
+  const menuBtn = ceEl("button", { class: "btn-primary", type: "button", id: "ce-add", "aria-expanded": "false", "aria-controls": "ce-menu", text: "+ Añadir bloque", onclick: ceToggleMenu });
+  const menu = ceEl("div", { class: "ce-menu", id: "ce-menu", hidden: true, role: "group", "aria-label": "Tipos de bloque" },
+    Object.entries(CE_BLOCKS).map(([type, def]) => ceEl("button", { type: "button", onclick: () => ceAddBlock(type) }, def.name, ceEl("span", { text: def.desc }))));
+  frag.push(ceEl("h4", { style: "font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)", text: "Contenido" }),
+    ceEl("p", { class: "ce-help", id: "ce-blocks-note", style: "margin-bottom:10px" }),
+    blocksBox, ceEl("div", { class: "ce-menu-wrap" }, menuBtn, menu));
+  panel.replaceChildren(...frag);
+  ceRenderLocaleNote();
+  ceRenderBlocks();
+}
+
+function ceRenderLocaleNote() {
+  const n = document.getElementById("ce-blocks-note");
+  if (n) n.textContent = CE.item.type === "ebook"
+    ? "En un eBook el contenido es opcional: sirve para la página de descarga. Con título y entradilla el idioma ya está completo."
+    : "El texto del artículo se construye con bloques, en el orden en que los añadas. Un artículo necesita al menos un bloque.";
+}
+
+function ceCopyFromEs(loc) {
+  const it = CE.item;
+  if (ceTrHasContent(it.translations[loc]) && !confirm(`La pestaña ${CE_LOCALE_NAMES[loc]} ya tiene contenido. ¿Reemplazarlo por una copia del texto en español?`)) return;
+  it.translations[loc] = JSON.parse(JSON.stringify(it.translations.es));
+  ceSelectLocale(loc);
+  ceTouch();
+  ceAnnounce("Texto copiado desde español");
+}
+
+// ── Menú de bloques ──
+function ceToggleMenu() {
+  if (CE.menuOpen) ceCloseMenu(true); else {
+    CE.menuOpen = true;
+    document.getElementById("ce-menu").hidden = false;
+    document.getElementById("ce-add").setAttribute("aria-expanded", "true");
+    const b = document.querySelector("#ce-menu button"); if (b) b.focus();
+  }
+}
+function ceCloseMenu(refocus) {
+  CE.menuOpen = false;
+  const m = document.getElementById("ce-menu"), a = document.getElementById("ce-add");
+  if (m) m.hidden = true;
+  if (a) { a.setAttribute("aria-expanded", "false"); if (refocus) a.focus(); }
+}
+
+function ceBlocksArr() { return CE.item.translations[CE.locale].blocks; }
+
+function ceAddBlock(type) {
+  const arr = ceBlocksArr();
+  arr.push(ceNewBlock(type));
+  ceCloseMenu(false);
+  ceRenderBlocks();
+  ceChanged();
+  const card = document.getElementById("ce-blocks").lastElementChild;
+  card.scrollIntoView({ block: "center" });
+  const first = card.querySelector("input,textarea,select,button");
+  if (first) first.focus();
+  ceAnnounce(`Bloque añadido: ${CE_BLOCKS[type].name}. Posición ${arr.length} de ${arr.length}.`);
+}
+
+function ceMoveBlock(i, dir) {
+  const arr = ceBlocksArr(), j = i + dir;
   if (j < 0 || j >= arr.length) return;
   [arr[i], arr[j]] = [arr[j], arr[i]];
-  renderSectionsBuilder(loc);
+  ceRenderBlocks();
+  ceChanged();
+  const card = document.getElementById("ce-blocks").children[j];
+  const target = card.querySelector(`[data-act="${dir < 0 ? "up" : "down"}"]:not([disabled])`) || card.querySelector(`[data-act="${dir < 0 ? "down" : "up"}"]:not([disabled])`);
+  if (target) target.focus();
+  ceAnnounce(`Bloque movido a la posición ${j + 1} de ${arr.length}.`);
 }
 
-function updateSection(loc, i, field, value) {
-  _sections[loc][i][field] = value;
+function ceDupBlock(i) {
+  const arr = ceBlocksArr();
+  arr.splice(i + 1, 0, JSON.parse(JSON.stringify(arr[i])));
+  ceRenderBlocks();
+  ceChanged();
+  const t = document.getElementById("ce-blocks").children[i + 1].querySelector('[data-act="dup"]'); if (t) t.focus();
+  ceAnnounce("Bloque duplicado.");
 }
 
-// ─── Save article ─────────────────────────────────────────────────────────────
-async function saveArticle() {
-  const id   = document.getElementById("f-article-id").value;
-  const slug = document.getElementById("f-slug").value.trim();
-  if (!slug) { alert("El slug es obligatorio."); return; }
+function ceDelBlock(i) {
+  const arr = ceBlocksArr(), b = arr[i];
+  if (ceBlockHasContent(b) && !confirm(`¿Eliminar el bloque «${CE_BLOCKS[b.type].name}»? Perderás su contenido.`)) return;
+  arr.splice(i, 1);
+  ceRenderBlocks();
+  ceChanged();
+  const kids = document.getElementById("ce-blocks").children;
+  const next = kids[Math.min(i, kids.length - 1)];
+  const t = next ? next.querySelector('[data-act="del"]') : document.getElementById("ce-add");
+  if (t) t.focus();
+  ceAnnounce("Bloque eliminado.");
+}
 
-  const categories = [...document.querySelectorAll(".f-cat:checked")].map(cb => cb.value);
-  const translations = {};
-  ["es","en","ca"].forEach(loc => {
-    translations[loc] = {
-      title:     document.getElementById(`f-title-${loc}`).value,
-      excerpt:   document.getElementById(`f-excerpt-${loc}`).value,
-      seo_title: document.getElementById(`f-seo-title-${loc}`).value,
-      seo_desc:  document.getElementById(`f-seo-desc-${loc}`).value,
-      content:   JSON.stringify(_sections[loc]),
-    };
-  });
+function ceRenderBlocks() {
+  const box = document.getElementById("ce-blocks");
+  const arr = ceBlocksArr();
+  if (!arr.length) {
+    box.replaceChildren(ceEl("div", { class: "empty", style: "padding:20px 0", text: "Todavía no hay bloques. Añade el primero con «+ Añadir bloque»." }));
+    return;
+  }
+  box.replaceChildren(...arr.map((b, i) => {
+    const def = CE_BLOCKS[b.type];
+    const iconBtn = (act, cls, glyph, label, fn, disabled) => ceEl("button", { class: "btn-icon " + cls, type: "button", "data-act": act, title: label,
+      "aria-label": `${label}: ${def.name} (bloque ${i + 1})`, onclick: fn, disabled }, ceEl("span", { "aria-hidden": "true", text: glyph }));
+    const card = ceEl("article", { class: "ce-block", "aria-label": `Bloque ${i + 1}: ${def.name}` },
+      ceEl("div", { class: "ce-block-head" },
+        ceEl("span", { class: "ce-block-name", text: `${i + 1}. ${def.name}` }),
+        ceEl("div", { class: "ce-block-actions" },
+          iconBtn("up", "", "↑", "Subir", () => ceMoveBlock(i, -1), i === 0),
+          iconBtn("down", "", "↓", "Bajar", () => ceMoveBlock(i, 1), i === arr.length - 1),
+          iconBtn("dup", "", "⧉", "Duplicar", () => ceDupBlock(i)),
+          iconBtn("del", "danger", "✕", "Eliminar", () => ceDelBlock(i)))));
+    if (def.note) card.append(ceEl("p", { class: "ce-help", text: def.note }));
+    for (const f of def.fields) card.append(ceBlockField(b, f));
+    return card;
+  }));
+}
 
-  const payload = {
-    id:              id ? +id : undefined,
-    slug,
-    type:            document.getElementById("f-type").value,
-    published_at:    document.getElementById("f-published-at").value,
-    reading_time_min:+document.getElementById("f-reading-time").value,
-    author:          document.getElementById("f-author").value,
-    author_role:     document.getElementById("f-author-role").value,
-    cover_image:     document.getElementById("f-cover-image").value,
-    cover_image_alt: document.getElementById("f-cover-alt").value,
-    featured:        document.getElementById("f-featured").checked,
-    sort_order:      +document.getElementById("f-sort-order").value,
-    categories,
-    translations,
+function ceBlockField(block, f) {
+  if (f.kind === "level") {
+    const id = ceUid("lv");
+    const sel = ceEl("select", { class: "form-select", id },
+      ceEl("option", { value: "2", text: "Subtítulo principal (nivel 2)", selected: block[f.k] === 2 }),
+      ceEl("option", { value: "3", text: "Apartado (nivel 3)", selected: block[f.k] === 3 }));
+    sel.addEventListener("change", () => { block[f.k] = Number(sel.value); ceChanged(); });
+    return ceEl("div", { class: "form-group" }, ceEl("label", { class: "form-label", for: id, text: f.label }), sel);
+  }
+  if (f.kind === "style") {
+    const id = ceUid("st");
+    const sel = ceEl("select", { class: "form-select", id },
+      ceEl("option", { value: "bullet", text: "Con viñetas", selected: block[f.k] === "bullet" }),
+      ceEl("option", { value: "number", text: "Numerada", selected: block[f.k] === "number" }));
+    sel.addEventListener("change", () => { block[f.k] = sel.value; ceChanged(); });
+    return ceEl("div", { class: "form-group" }, ceEl("label", { class: "form-label", for: id, text: f.label }), sel);
+  }
+  if (f.kind === "media") return ceMediaField({ label: f.label, kind: "image", get: () => block[f.k], set: v => { block[f.k] = v; } });
+  if (f.kind === "textlist") return ceListField(block, f);
+  if (f.kind === "rows") return ceRowsField(block, f);
+  return ceField({ label: f.label, kind: f.kind === "area" ? "area" : "line", rows: f.rows, type: f.type === "url" ? "url" : "text",
+    value: block[f.k], help: f.marks ? CE_MARKS_HELP : undefined, onInput: v => { block[f.k] = v; ceChanged(); },
+    attrs: f.kind === "short" ? { maxlength: 80 } : undefined });
+}
+
+function ceListField(block, f) {
+  const wrap = ceEl("fieldset", { class: "ce-subrow" });
+  const render = (focusIdx) => {
+    const items = block[f.k];
+    ceFill(wrap, ceEl("legend", { text: f.label }),
+      f.marks ? ceEl("span", { class: "ce-help", text: CE_MARKS_HELP }) : null,
+      ...items.map((val, i) => {
+        const g = ceField({ label: `${f.itemName} ${i + 1}`, kind: "area", rows: 2, value: val, onInput: v => { block[f.k][i] = v; ceChanged(); } });
+        return ceEl("div", { class: "ce-listrow" }, g,
+          ceEl("button", { class: "btn-icon danger", type: "button", style: "margin-top:20px;width:32px;height:32px", title: "Quitar",
+            "aria-label": `Quitar ${f.itemName.toLowerCase()} ${i + 1}`, onclick: () => { block[f.k].splice(i, 1); render(-1); ceChanged(); } }, ceEl("span", { "aria-hidden": "true", text: "✕" })));
+      }),
+      ceEl("div", {}, ceEl("button", { class: "btn-add-section", type: "button", "data-add": "1", text: f.addLabel, disabled: items.length >= 50,
+        onclick: () => { block[f.k].push(""); render(block[f.k].length - 1); ceChanged(); } })));
+    if (focusIdx >= 0) { const t = wrap.querySelectorAll("textarea")[focusIdx]; if (t) t.focus(); }
+    else if (focusIdx === -1) { const t = wrap.querySelector("[data-add]"); if (t) t.focus(); }
   };
+  render(-2);
+  return wrap;
+}
 
-  const res = await fetch("api.php?_csrf=" + encodeURIComponent(CSRF), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "save_article", _csrf: CSRF, ...payload }),
+function ceRowsField(block, f) {
+  const wrap = ceEl("fieldset", { class: "ce-subrow" });
+  const render = (focusIdx) => {
+    const rows = block[f.k];
+    ceFill(wrap, ceEl("legend", { text: f.label }),
+      ...rows.map((row, i) => ceEl("fieldset", { class: "ce-subrow" },
+        ceEl("legend", { text: `${f.rowName} ${i + 1}` }),
+        ...f.cols.map(c => ceField({ label: c.label, kind: c.kind === "area" ? "area" : "line", rows: c.rows, type: c.type === "url" ? "url" : "text",
+          value: row[c.k], help: c.marks ? CE_MARKS_HELP : undefined, onInput: v => { row[c.k] = v; ceChanged(); },
+          attrs: c.kind === "short" ? { maxlength: 80 } : undefined })),
+        ceEl("div", {}, ceEl("button", { class: "btn-danger", type: "button", text: `Quitar ${f.rowName.toLowerCase()} ${i + 1}`,
+          onclick: () => { block[f.k].splice(i, 1); render(-1); ceChanged(); } })))),
+      ceEl("div", {}, ceEl("button", { class: "btn-add-section", type: "button", "data-add": "1", text: f.addLabel, disabled: f.max ? rows.length >= f.max : rows.length >= 50,
+        onclick: () => { block[f.k].push(ceEmptyRow(f.cols)); render(block[f.k].length - 1); ceChanged(); } })),
+      f.max ? ceEl("span", { class: "ce-help", text: `Máximo ${f.max}.` }) : null);
+    if (focusIdx >= 0) { const t = wrap.querySelectorAll(".ce-subrow")[focusIdx]; const i = t && t.querySelector("input,textarea"); if (i) i.focus(); }
+    else if (focusIdx === -1) { const t = wrap.querySelector("[data-add]:not([disabled])"); if (t) t.focus(); }
+  };
+  render(-2);
+  return wrap;
+}
+
+// ── Subidor de imágenes y PDF ──
+async function ceLoadPdfMeta() {
+  const p = CE.item && CE.item.pdf_src;
+  if (!p || !p.startsWith("/media/") || CE.mediaMeta[p]) return;
+  try {
+    const res = await ceFetch("media_list", { query: { kind: "pdf" } });
+    for (const m of res.data || []) CE.mediaMeta[m.url] = m;
+    if (CE.item && CE.item.pdf_src === p && CE.mediaMeta[p]) { const card = document.getElementById("ce-pdf-card"); if (card && card.refreshMedia) card.refreshMedia(); }
+  } catch { /* sólo se pierde el nombre del archivo */ }
+}
+
+function ceMediaField({ label, kind, get, set, help }) {
+  const wrap = ceEl("div", { class: "ce-media" });
+  const isPdf = kind === "pdf";
+  const input = ceEl("input", { type: "file", class: "sr-only", tabindex: "-1", "aria-hidden": "true",
+    accept: isPdf ? "application/pdf,.pdf" : "image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" });
+  const errEl = ceEl("p", { class: "ce-err", role: "alert", hidden: true });
+  const progWrap = ceEl("div", { hidden: true },
+    ceEl("div", { class: "ce-progress", role: "progressbar", "aria-label": "Progreso de la subida", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, ceEl("div")),
+    ceEl("span", { class: "ce-help", text: "Subiendo…" }));
+  const preview = ceEl("div", { class: "ce-media-preview" });
+  const actions = ceEl("div", { class: "ce-media-actions" });
+  let busy = false;
+
+  const render = () => {
+    const v = get();
+    const meta = CE.mediaMeta[v];
+    if (isPdf) {
+      preview.replaceChildren(v
+        ? ceEl("div", {}, ceEl("strong", { text: meta ? meta.name : v.split("/").pop() }),
+          ceEl("div", { class: "ce-help", text: meta ? ceBytes(meta.size) : "PDF cargado" }))
+        : ceEl("div", { class: "ce-help", text: "Todavía no hay ningún PDF." }));
+    } else {
+      preview.replaceChildren(v
+        ? ceEl("img", { class: "ce-media-img", src: ceMediaSrc(v), alt: "Vista previa: " + label })
+        : ceEl("div", { class: "ce-media-empty", text: "Sin imagen" }));
+    }
+    ceFill(actions, 
+      ceEl("button", { class: "btn-edit", type: "button", disabled: busy, text: isPdf ? (v ? "Cambiar PDF" : "Subir PDF") : (v ? "Subir otra imagen" : "Subir imagen"), onclick: () => input.click() }),
+      isPdf ? null : ceEl("button", { class: "btn-edit", type: "button", disabled: busy, text: "Elegir de la biblioteca", onclick: () => ceOpenLibrary(m => pick(m)) }),
+      v ? ceEl("button", { class: "btn-edit", type: "button", disabled: busy, text: isPdf ? "Quitar PDF" : "Quitar imagen", onclick: () => { set(""); render(); ceChanged(); } }) : null);
+  };
+  const pick = (media) => { CE.mediaMeta[media.url] = media; set(media.url); errEl.hidden = true; render(); ceChanged(); };
+  const setProgress = (p) => {
+    const pct = Math.round(p * 100);
+    const bar = progWrap.querySelector(".ce-progress");
+    bar.setAttribute("aria-valuenow", String(pct));
+    bar.firstChild.style.width = pct + "%";
+    progWrap.querySelector("span").textContent = `Subiendo… ${pct} %`;
+  };
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    input.value = "";
+    if (!file) return;
+    busy = true; CE.uploads++; errEl.hidden = true; progWrap.hidden = false; setProgress(0); render();
+    try { pick(await ceUpload(file, kind, setProgress)); }
+    catch (e) { errEl.textContent = (e.errors || ["No se ha podido subir el archivo."]).join(" "); errEl.hidden = false; }
+    finally { busy = false; CE.uploads--; progWrap.hidden = true; render(); }
   });
-  const json = await res.json();
-  if (!json.ok) { alert("Error: " + (json.error || "desconocido")); return; }
+  wrap.refreshMedia = render;
+  wrap.append(ceEl("span", { class: "form-label", text: label }), preview, actions, progWrap, errEl, input,
+    help ? ceEl("span", { class: "ce-help", text: help }) : null,
+    ceEl("span", { class: "ce-help", text: isPdf ? "Formato PDF, máximo 40 MB." : "JPG, PNG, WebP o GIF, máximo 8 MB. Las imágenes muy anchas se reducen solas." }));
+  render();
+  // Para refrescar desde fuera (nombre del PDF).
+  const card = wrap;
+  queueMicrotask(() => { const c = wrap.closest(".ce-card"); if (c) c.refreshMedia = card.refreshMedia; });
+  return wrap;
+}
 
-  closeArticleModalDirect();
-  loadContentList();
+// ── Biblioteca de imágenes ──
+async function ceOpenLibrary(onPick) {
+  const grid = ceEl("div", { class: "ce-lib-grid" }, ceEl("div", { class: "empty", text: "Cargando imágenes…" }));
+  const overlay = ceEl("div", { class: "modal-overlay ce-lib-overlay" });
+  const modal = ceEl("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "ce-lib-title", style: "max-width:860px" },
+    ceEl("div", { class: "modal-header" }, ceEl("span", { class: "modal-title", id: "ce-lib-title", text: "Biblioteca de imágenes" }),
+      ceEl("button", { class: "btn-close", type: "button", "aria-label": "Cerrar la biblioteca", title: "Cerrar", onclick: () => close(), text: "✕" })),
+    ceEl("div", { class: "modal-body" }, ceEl("p", { class: "ce-help", style: "margin-bottom:12px", text: "Elige una de las imágenes que ya se han subido." }), grid));
+  overlay.append(modal);
+  document.body.append(overlay);
+  let layer;
+  const close = () => { cePopLayer(layer); overlay.remove(); };
+  layer = cePushLayer(overlay, modal, () => close());
+  modal.querySelector("button").focus();
+  try {
+    const res = await ceFetch("media_list", { query: { kind: "image" } });
+    const items = res.data || [];
+    if (!items.length) { grid.replaceChildren(ceEl("div", { class: "empty", text: "Todavía no hay imágenes subidas. Sube la primera desde el editor." })); return; }
+    grid.replaceChildren(...items.map(m => ceEl("button", { class: "ce-lib-item", type: "button", onclick: () => { close(); onPick(m); } },
+      ceEl("img", { src: "api.php?action=media_raw&h=" + encodeURIComponent(m.hash) + "&_csrf=" + encodeURIComponent(CSRF), alt: "", loading: "lazy" }),
+      ceEl("span", { text: `${m.name || "Imagen"}${m.width ? ` · ${m.width}×${m.height}` : ""}` }))));
+    const first = grid.querySelector("button"); if (first) first.focus();
+  } catch (e) { grid.replaceChildren(ceEl("div", { class: "ce-err", role: "alert", text: e.errors.join(" ") })); }
 }
 
 // ─── Keep the open section across a reload ───────────────────────────────────
