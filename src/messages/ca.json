@@ -500,7 +500,9 @@
       "badgeArticle": "Article",
       "badgeEbook": "eBook",
       "tabsAriaLabel": "Tipus de contingut",
-      "filterAriaLabel": "Filtrar per categoria"
+      "filterAriaLabel": "Filtrar per categoria",
+      "loading": "Carregant recursos",
+      "error": "No hem pogut carregar els recursos. Torna-ho a provar més tard."
     },
     "categories": {
       "all": "Tots",
@@ -539,7 +541,12 @@
       "shareTitle": "Compartir article",
       "authorBy": "Per",
       "publishedOn": "Publicat el",
-      "minRead": "min de lectura"
+      "minRead": "min de lectura",
+      "resourcesCrumb": "Recursos",
+      "breadcrumbLabel": "Ruta de navegació",
+      "followLinkedIn": "Segueix a LinkedIn",
+      "notAvailable": "Aquest contingut no està disponible.",
+      "notAvailableLink": "Veure tots els recursos"
     }
   },
   "informationPage": {

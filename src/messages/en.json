@@ -500,7 +500,9 @@
       "badgeArticle": "Article",
       "badgeEbook": "eBook",
       "tabsAriaLabel": "Content type",
-      "filterAriaLabel": "Filter by category"
+      "filterAriaLabel": "Filter by category",
+      "loading": "Loading resources",
+      "error": "We could not load the resources. Please try again later."
     },
     "categories": {
       "all": "All",
@@ -539,7 +541,12 @@
       "shareTitle": "Share article",
       "authorBy": "By",
       "publishedOn": "Published on",
-      "minRead": "min read"
+      "minRead": "min read",
+      "resourcesCrumb": "Resources",
+      "breadcrumbLabel": "Breadcrumb",
+      "followLinkedIn": "Follow on LinkedIn",
+      "notAvailable": "This content is not available.",
+      "notAvailableLink": "See all resources"
     }
   },
   "informationPage": {

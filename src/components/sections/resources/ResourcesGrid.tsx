@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArticleCard } from "./ArticleCard";
-import type { Article, ArticleCategory } from "@/content/articles";
+import { fetchResourceList } from "@/lib/resources/api";
+import { RESOURCE_CATEGORIES } from "@/lib/resources/types";
+import type { ResourceCategory, ResourceItem } from "@/lib/resources/types";
 
 type ContentTab = "articles" | "ebooks";
 
 interface ResourcesGridProps {
-  articles: Article[];
-  ebooks: Article[];
   locale: string;
   labels: {
     featured: string;
@@ -22,22 +22,41 @@ interface ResourcesGridProps {
     badgeEbook: string;
     tabsAriaLabel: string;
     filterAriaLabel: string;
+    loading: string;
+    error: string;
     categories: Record<string, string>;
   };
-  allCategories: ArticleCategory[];
 }
 
+type LoadState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; items: ResourceItem[] };
+
 export const ResourcesGrid = ({
-  articles,
-  ebooks,
   locale,
   labels,
-  allCategories,
 }: ResourcesGridProps) => {
+  const [state, setState] = useState<LoadState>({ status: "loading" });
   const [activeTab, setActiveTab] = useState<ContentTab>("articles");
-  const [activeCategory, setActiveCategory] = useState<ArticleCategory | "all">("all");
+  const [activeCategory, setActiveCategory] = useState<ResourceCategory | "all">("all");
 
-  const pool = activeTab === "ebooks" ? ebooks : articles;
+  useEffect(() => {
+    let cancelled = false;
+    fetchResourceList(locale)
+      .then((items) => {
+        if (!cancelled) setState({ status: "ready", items });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  const items = state.status === "ready" ? state.items : [];
+  const pool = items.filter((i) => i.type === (activeTab === "ebooks" ? "ebook" : "article"));
   const activeItems =
     activeCategory === "all"
       ? pool
@@ -91,7 +110,7 @@ export const ResourcesGrid = ({
           >
             {labels.categories["all"]}
           </button>
-          {allCategories.map((cat) => (
+          {RESOURCE_CATEGORIES.map((cat) => (
             <button
               aria-pressed={activeCategory === cat}
               className={`rounded-full px-4 py-2 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-light ${
@@ -110,14 +129,27 @@ export const ResourcesGrid = ({
 
       {/* Grid */}
       <div id="resources-tabpanel" role="tabpanel">
-        {activeItems.length === 0 ? (
+        {state.status === "loading" ? (
+          <ul
+            aria-label={labels.loading}
+            aria-busy="true"
+            className="grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
+          >
+            {[0, 1, 2].map((n) => (
+              <li aria-hidden className="h-[22rem] animate-pulse rounded-[10px] bg-white" key={n} />
+            ))}
+          </ul>
+        ) : state.status === "error" ? (
+          <p className="py-12 text-center text-surface-bg/60" role="alert">{labels.error}</p>
+        ) : activeItems.length === 0 ? (
           <p className="py-12 text-center text-surface-bg/60">{labels.noResults}</p>
         ) : (
           <ul className="grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {activeItems.map((item) => (
               <li className="flex" key={item.slug}>
                 <ArticleCard
-                  article={item}
+                  item={item}
                   categoryLabels={labels.categories}
                   featuredLabel={labels.featured}
                   locale={locale}

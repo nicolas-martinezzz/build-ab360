@@ -578,7 +578,9 @@
       "badgeArticle": "Artículo",
       "badgeEbook": "eBook",
       "tabsAriaLabel": "Tipo de contenido",
-      "filterAriaLabel": "Filtrar por categoría"
+      "filterAriaLabel": "Filtrar por categoría",
+      "loading": "Cargando recursos",
+      "error": "No hemos podido cargar los recursos. Inténtalo de nuevo más tarde."
     },
     "categories": {
       "all": "Todos",
@@ -617,7 +619,12 @@
       "shareTitle": "Compartir artículo",
       "authorBy": "Por",
       "publishedOn": "Publicado el",
-      "minRead": "min de lectura"
+      "minRead": "min de lectura",
+      "resourcesCrumb": "Recursos",
+      "breadcrumbLabel": "Ruta de navegación",
+      "followLinkedIn": "Seguir en LinkedIn",
+      "notAvailable": "Este contenido no está disponible.",
+      "notAvailableLink": "Ver todos los recursos"
     }
   },
   "informationPage": {
