@@ -94,7 +94,7 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
 | T3 | S1 S2 S3 | delegada (paralelo a T5) | hecho | 8587d13; probado por el escritor con Playwright sobre SQLite y por el e2e de staging |
 | T4 | S1 S4-A S4-C | inline | hecho (PHP) | 17 pruebas de render; integración con el cascarón en T6 |
 | T5 | S1 S4-B S4-C | delegada (paralelo a T3) | hecho | 0a807bb, afa1bcf; RED/GREEN de vitest (208) |
-| T6 | S1–S4 | inline | hecho, falta el verificador | de7a363; e2e staging 11/11; `verify` exit 0; paridad 205/205 |
+| T6 | S1–S4 | inline | hecho | de7a363, 11025b3; e2e staging 12/12; `verify` exit 0; paridad 205/205; verificador: S1–S4 cumplidos |
 
 - **T1** esquema `content_*`, migración idempotente desde el panel, siembra de
   los 5 contenidos actuales (publicados) y del artículo nuevo (borrador),
@@ -201,4 +201,10 @@ fecha (la maqueta dice "[FECHA DE PUBLICACIÓN]") y lo publique.
   poner la real antes de publicar); no hay acción para borrar archivos de la
   biblioteca; dos primeras visitas simultáneas podrían dar un error una vez;
   un PNG con basura detrás se acepta como PNG (servido con `nosniff`).
-  Recomprobación de B1 en curso.
+  Recomprobación de B1: resuelto, sin regresiones (cabecera y pie llevan al
+  mismo artículo; en `/es/programa/` siguen navegando en el cliente).
+- **L15** cierre: las seis tareas hechas y verificadas; rama `feat/resources-cms`
+  sin publicar. Quedan decisiones del usuario: push, PR, merge y despliegue.
+  Tras desplegar, abrir una vez la sección "Artículos & eBooks" del panel para
+  crear y sembrar las tablas; hasta entonces las páginas de artículo dan 503.
+  El artículo nuevo queda en borrador: falta poner la fecha real y publicarlo.
