@@ -283,13 +283,13 @@ Aceptación:
 - **L21** verificador independiente de S5 (a3b4a10..e709ea1, sobre el staging
   que servía e709ea1): S1, S2, S3, S4 (A, B, C), S5.1, S5.2 y S5.3
   **cumplidos**, sin bloqueantes. Sondas propias: guardar desactivado sin
-  cambios y un clic forzado no envía ; textos exactos del pie
+  cambios y un clic forzado no envía `content_save`; textos exactos del pie
   (publicar, guardar un publicado, despublicar, borrador con pendientes, 422 y
   fallo de red); vista previa con y sin cambios; subida en curso; cerrar con y
-  sin cambios; intro ausente con  (también ) y
+  sin cambios; intro ausente con `?preview=` (también `/es/?preview=abc`) y
   presente en la primera visita de todas las páginas probadas. Avisos: cualquier
-   marca la intro como vista en esa pestaña (coherente con el
+  `?preview=` marca la intro como vista en esa pestaña (coherente con el
   diseño); no probó la ventana bloqueada de la vista previa. Sus sondas pasan a
-  pruebas en la rama . El artículo nuevo sigue
+  pruebas en la rama `feat/panel-editor-tools`. El artículo nuevo sigue
   publicado con fecha 2026-12-01. S5 cerrada; push, PR, merge y despliegue
   siguen siendo decisión del usuario.
