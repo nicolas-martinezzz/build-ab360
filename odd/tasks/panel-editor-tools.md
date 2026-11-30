@@ -47,12 +47,12 @@ venir después).
 
 | ID | Specs | Ruta | Estado | Evidencia |
 |----|-------|------|--------|-----------|
-| T1 | S1.1 | pendiente de decidir | pendiente | |
-| T2 | S1.2 | pendiente de decidir | pendiente | |
-| T3 | S1.3 | pendiente de decidir | pendiente | |
-| T4 | S1.4 | pendiente de decidir | pendiente | |
-| T5 | S1.5 | delegada (respaldo de contexto) | en curso | |
-| T6 | S1.6 | inline | en curso | |
+| T1 | S1.1 | delegada (respaldo de contexto; mismo archivo que T2 y T3, en serie) | en curso | |
+| T2 | S1.2 | delegada (mismo escritor, después de T1) | pendiente | |
+| T3 | S1.3 | delegada (mismo escritor, después de T2) | pendiente | |
+| T4 | S1.4 | inline | hecho | 4af3f90; RED: `#ce-panel` sin `lang` → GREEN; e2e 3/3 |
+| T5 | S1.5 | delegada (respaldo de contexto) | hecho | 29088a2; PHP RED 43/12 → GREEN 55/0; e2e RED (sin «Historial») → GREEN; con resources-cms 18/18 |
+| T6 | S1.6 | inline | hecho | fd448b1 en `fix/hero-gif`; RED: check-asset-weight falla con el GIF y la foto de 10 MB → GREEN; `verify` exit 0 |
 
 - **T1** arrastrar con asa en cada bloque. Risk: item 5 (dependencia nueva).
 - **T2** recorridos de la lista y del editor, botón para repetirlos. Risk:
@@ -62,8 +62,19 @@ venir después).
 - **T4** `lang` y `spellcheck` por pestaña. Risk: none.
 - **T5** tabla `content_versions`, API y diálogo de historial. Risk: item 1
   (tabla nueva en la base de datos de producción).
-- **T6** GIF a MP4/WebM con póster, `<video>` en el héroe de «La solución».
+- **T6** GIF a MP4 con póster, `<video>` en el héroe de «La solución».
   Risk: item 6 (ninguna prueba cubre hoy el peso de la web).
+
+Librerías (jsDelivr, versión fija, con SRI; comprobadas el 30/11/2026, HTTP 200):
+
+| Archivo | Bytes | integrity |
+|---|---|---|
+| `sortablejs@1.15.7/Sortable.min.js` | 45478 | `sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc` |
+| `driver.js@1.14.0/dist/driver.js.iife.js` | 47077 | `sha384-0fSBYDd+zN+yo/szH/rAT0tN30dPGCDcfyS9XXEQtz/tXLMqBh/ewu0KDMlZQKjQ` |
+| `driver.js@1.14.0/dist/driver.css` | 7539 | `sha384-BJfO5/tOobs3YQKlK7AV19ilZxd21Hf8EaBcHREEzsJqlntNPqPWP27BSUqHQ45G` |
+| `mammoth@1.13.0/mammoth.browser.min.js` | 405060 | `sha384-8NWE3bZDrmRI4IePMoQaEoLhAQ1MmRMJkdNgnGiHRFanTqsFKr0TmK6aSZvFJ/PO` |
+
+Prefijo: `https://cdn.jsdelivr.net/npm/`. Mammoth se carga sólo al importar.
 
 ## Log
 
@@ -82,3 +93,32 @@ venir después).
   disponible ffmpeg 8.1. El panel ya avisa de cambios sin guardar al cerrar y
   al salir. Forecast: ~900 líneas de autor; siguiente paso, cerrar S5 de
   `resources-cms` (verificador) y abrir la rama.
+- **L4** rutas: T5 delegada a un escritor por el respaldo de contexto, en
+  paralelo al verificador de S5 de `resources-cms`. Mientras el verificador usa
+  staging, nadie lo reconstruye: el e2e de T5 se escribe pero lo ejecuta el
+  padre después. T6: el video a 1280 px (H.264, CRF 30) pesa 1,3 MB frente a los
+  96,7 MB del GIF; el WebM pesaba más (1,46 MB), así que sólo MP4, con póster
+  JPG de 60 KB. El fotograma revisado se ve bien y en la web va bajo la capa
+  oscura al 80 %.
+- **L5** T5 (`29088a2`): tabla `content_versions` (esquema 2), instantánea del
+  estado anterior en cada guardado de un contenido existente dentro de la misma
+  transacción, 30 por contenido, se borran con el contenido; API
+  `content_versions` / `content_version_get`; «Historial» en el pie. En staging
+  la migración sobre la base existente funcionó (`schema_version` 2). Aviso: el
+  e2e de resources-cms publica y despublica el artículo nuevo desde el editor, así
+  que cada ejecución deja dos versiones suyas (se recortan a 30).
+- **L6** T6 (`fd448b1`, rama `fix/hero-gif` desde `main`): la portada ya usaba
+  la misma filmación como vídeo (`/videos/hero-background.{webm,mp4}`, 3,2 y
+  6,8 MB; mismo fotograma a los 6 s), así que «La solución» reutiliza
+  `HeroBackdropGif` y no hace falta vídeo nuevo; las conversiones de ffmpeg se
+  descartaron. Al medir apareció `partners-cta-lounge.jpg` (5000×3338, 10,4 MB)
+  detrás de los banners de la portada y «Nosotros»: reducida a 2400 px, 366 KB.
+  Nuevo `check:asset-weight` al final de `verify` (imagen > 3 MB, vídeo
+  > 10 MB, PDF > 25 MB): RED con el GIF y la foto, GREEN tras el cambio (75
+  archivos, 546 páginas y payloads). El GIF sigue en el repo sin uso; se puede
+  borrar aparte. Al unir `fix/hero-gif` y `feat/resources-cms` en `main`,
+  `verify` chocará en `package.json` (cada rama añade un paso): hay que
+  quedarse con los dos.
+- **L7** T4 (`4af3f90`): `lang` y `spellcheck` en el panel de cada pestaña; la
+  dirección queda fuera. T1–T3 y las sondas del verificador de S5 pasan a un
+  escritor, en serie, con commit del padre entre tareas.
