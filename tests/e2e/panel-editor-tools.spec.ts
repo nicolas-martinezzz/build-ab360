@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { markToursSeen } from "./fixtures/panel-tours";
 
 /**
  * Editor tools of the panel, end to end on the staging stack (`npm run staging`).
@@ -35,6 +36,7 @@ async function call(
 
 test.beforeAll(async ({ browser }) => {
   adminContext = await browser.newContext();
+  await markToursSeen(adminContext);
   admin = await adminContext.newPage();
   // The panel confirms some actions with the browser's own dialog.
   admin.on("dialog", (d) => void d.accept());
@@ -212,4 +214,77 @@ test("drag and drop: dragging a block's handle reorders the blocks, and the arro
   } finally {
     await call("content_delete", { method: "POST", data: { id: dragId } });
   }
+});
+
+test.describe("guided tours", () => {
+  // A fresh browser: nothing has been seen yet, so the tours start by themselves.
+  async function freshPanel(browser: import("@playwright/test").Browser, seen: string[] = []) {
+    const ctx = await browser.newContext();
+    if (seen.length) {
+      await ctx.addInitScript((keys) => keys.forEach((k) => localStorage.setItem(k, "1")), seen);
+    }
+    const page = await ctx.newPage();
+    await page.goto(`${ADMIN}/login.php`);
+    await page.fill("#email", "dev@local.com");
+    await page.fill("#password", "dev123");
+    await Promise.all([page.waitForURL(/index\.php/), page.click("button[type=submit]")]);
+    return { ctx, page };
+  }
+
+  test("the list tour starts by itself once, can be walked to the end and does not come back", async ({ browser }) => {
+    const { ctx, page } = await freshPanel(browser);
+    try {
+      await page.locator('.nav-item[data-section="contenido"]').click();
+      const pop = page.locator(".driver-popover");
+      await expect(pop).toBeVisible();
+      await expect(pop.locator(".driver-popover-progress-text")).toContainText(/^1 de \d+$/);
+      await expect(pop.getByRole("button", { name: "Anterior" })).toBeDisabled();
+      const total = Number((await pop.locator(".driver-popover-progress-text").innerText()).split(" de ")[1]);
+      for (let step = 1; step < total; step++) {
+        await pop.getByRole("button", { name: "Siguiente" }).click();
+        await expect(pop.locator(".driver-popover-progress-text")).toHaveText(`${step + 1} de ${total}`);
+      }
+      await pop.getByRole("button", { name: "Entendido" }).click();
+      await expect(pop).toBeHidden();
+      expect(await page.evaluate(() => localStorage.getItem("ce-tour-list-v1"))).toBe("1");
+
+      await page.reload();
+      await page.locator('.nav-item[data-section="contenido"]').click();
+      await expect(page.locator("#ct-list .ce-row").first()).toBeVisible();
+      await page.waitForTimeout(800);
+      await expect(page.locator(".driver-popover")).toHaveCount(0);
+
+      // «¿Cómo funciona?» shows it again.
+      await page.getByRole("button", { name: "¿Cómo funciona?" }).click();
+      await expect(page.locator(".driver-popover")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".driver-popover")).toHaveCount(0);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test("the editor tour starts the first time the editor opens, and the ? button repeats it", async ({ browser }) => {
+    const { ctx, page } = await freshPanel(browser, ["ce-tour-list-v1"]);
+    try {
+      await page.locator('.nav-item[data-section="contenido"]').click();
+      await page.locator("#btn-new-article").click();
+      const pop = page.locator(".driver-popover");
+      await expect(pop).toBeVisible();
+      await expect(pop.locator(".driver-popover-title")).toHaveText("Datos generales");
+      // Escape closes the tour, not the editor behind it.
+      await page.keyboard.press("Escape");
+      await expect(pop).toHaveCount(0);
+      await expect(page.locator("#ce-dialog")).toBeVisible();
+      expect(await page.evaluate(() => localStorage.getItem("ce-tour-editor-v1"))).toBe("1");
+
+      await page.getByRole("button", { name: "Ver el recorrido del editor" }).click();
+      await expect(pop).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Cerrar el editor" }).click();
+      await expect(page.locator("#ce-dialog")).toBeHidden();
+    } finally {
+      await ctx.close();
+    }
+  });
 });

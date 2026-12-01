@@ -17,6 +17,8 @@ $csrf      = csrfToken();
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@31.3.2/dist/ag-grid-community.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.14.0/dist/driver.css" integrity="sha384-BJfO5/tOobs3YQKlK7AV19ilZxd21Hf8EaBcHREEzsJqlntNPqPWP27BSUqHQ45G" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.14.0/dist/driver.js.iife.js" integrity="sha384-0fSBYDd+zN+yo/szH/rAT0tN30dPGCDcfyS9XXEQtz/tXLMqBh/ewu0KDMlZQKjQ" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
 
   <style>
@@ -622,6 +624,7 @@ $csrf      = csrfToken();
     .ce-block-name { font-size:13px; font-weight:600; color:var(--text); }
     .ce-block-actions { margin-left:auto; display:flex; gap:4px; }
     .ce-block .btn-icon { width:32px; height:32px; font-size:15px; }
+    .ce-head-tools { display:flex; align-items:center; gap:8px; }
     .ce-block .ce-drag { cursor:grab; touch-action:none; }
     .ce-block.sortable-ghost { opacity:.4; }
     .ce-block .btn-icon[disabled] { opacity:.35; cursor:not-allowed; }
@@ -1033,6 +1036,7 @@ $csrf      = csrfToken();
         </select>
         <button class="btn-primary" type="button" id="btn-new-article" onclick="ceOpen(0, 'article')">+ Nuevo artículo</button>
         <button class="btn-primary" type="button" id="btn-new-ebook" onclick="ceOpen(0, 'ebook')">+ Nuevo eBook</button>
+        <button class="btn-edit" type="button" id="btn-tour-list" onclick="ceTourRun('list')">¿Cómo funciona?</button>
         <span class="table-info" id="ct-info" role="status" aria-live="polite"></span>
       </div>
       <div id="ct-list"></div>
@@ -1049,9 +1053,12 @@ $csrf      = csrfToken();
         <h2 id="ce-title">Contenido</h2>
         <div class="ce-head-info"><span id="ce-badge"></span><span id="ce-state" class="ce-state" role="status" aria-live="polite"></span></div>
       </div>
-      <button class="btn-close" type="button" onclick="ceRequestClose()" aria-label="Cerrar el editor" title="Cerrar">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+      <div class="ce-head-tools">
+        <button class="btn-close" type="button" id="ce-tour-btn" onclick="ceTourRun('editor')" aria-label="Ver el recorrido del editor" title="Ver el recorrido">?</button>
+        <button class="btn-close" type="button" onclick="ceRequestClose()" aria-label="Cerrar el editor" title="Cerrar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
     </div>
     <div class="ce-body" id="ce-body"></div>
     <div class="ce-foot" id="ce-foot"></div>
@@ -1905,6 +1912,49 @@ document.querySelectorAll(".nav-item").forEach(el => {
   });
 });
 
+// ─── Recorridos guiados (Driver.js) ──────────────────────────────────────────
+// Each one starts by itself the first time and is remembered once finished or
+// closed; the buttons «¿Cómo funciona?» and «?» repeat it. Without the library
+// (CDN blocked) the panel works the same, just without tours.
+const CE_TOURS = {
+  list: { key: "ce-tour-list-v1", steps: () => [
+    { element: "#ct-list .ce-row .ce-meta", title: "Qué muestra la lista", text: "Cada fila indica si el contenido es un artículo o un eBook, si está publicado o es un borrador, y en qué idiomas está completo (ES, EN, CA)." },
+    { element: ".content-toolbar .search-wrap", title: "Buscar y filtrar", text: "Escribe parte del título para encontrar un contenido. Con los filtros de al lado ves solo artículos o eBooks, borradores o publicados." },
+    { element: "#btn-new-article", title: "Nuevo artículo", text: "Crea un artículo desde cero. Se guarda como borrador hasta que lo publiques." },
+    { element: "#btn-new-ebook", title: "Nuevo eBook", text: "Crea la página de descarga de un eBook, con su PDF." },
+    { element: "#ct-list .ce-row .ce-actions", title: "Acciones de cada fila", text: "Editar abre el editor. Vista previa muestra cómo quedará en la web. Publicar o Despublicar cambia lo que ven los visitantes. Eliminar borra el contenido en todos los idiomas." },
+  ] },
+  editor: { key: "ce-tour-editor-v1", steps: () => [
+    { element: "#ce-card-general", title: "Datos generales", text: "El tipo, la dirección en la web, la fecha y las categorías. La dirección se rellena sola a partir del título." },
+    { element: "#ce-card-cover", title: "Portada", text: "La imagen principal. También se usa al compartir el contenido en redes." },
+    { element: "#ce-tabs", title: "Idiomas", text: "Escribe el texto en cada pestaña. Una pestaña con ✓ está completa y se verá en la web en ese idioma." },
+    { element: "#ce-add", title: "Bloques de contenido", text: "Con «+ Añadir bloque» sumas párrafos, títulos, imágenes y más. Para cambiar el orden arrastra el asa de cada bloque, o usa las flechas ↑ y ↓." },
+    { element: "#ce-foot [data-act=preview]", title: "Vista previa", text: "Mira cómo quedará en la web antes de publicar." },
+    { element: "#ce-foot [data-act=save]", title: "Guardar", text: "Guarda tus cambios sin publicarlos. El resultado aparece aquí mismo, junto a los botones." },
+    { element: "#ce-foot [data-act=publish]", title: "Publicar", text: "Hace que el contenido se vea en la web, en los idiomas completos." },
+    { element: "#ce-foot [data-act=history]", title: "Historial", text: "Cada guardado conserva la versión anterior. Desde aquí puedes volver a una de ellas." },
+  ] },
+};
+function ceTourSeen(key) { try { return localStorage.getItem(key) === "1"; } catch { return false; } }
+function ceTourMark(key) { try { localStorage.setItem(key, "1"); } catch { /* sin almacenamiento: el recorrido volverá a salir */ } }
+let ceTourActive = null;
+function ceTourRun(name) {
+  const make = window.driver && window.driver.js && window.driver.js.driver;
+  const tour = CE_TOURS[name];
+  if (!make || !tour || ceTourActive) return;
+  const steps = tour.steps().filter(s => document.querySelector(s.element))
+    .map(s => ({ element: s.element, popover: { title: s.title, description: s.text } }));
+  if (!steps.length) return;
+  ceTourActive = make({ showProgress: true, progressText: "{{current}} de {{total}}", prevBtnText: "Anterior", nextBtnText: "Siguiente", doneBtnText: "Entendido",
+    steps, onDestroyed: () => { ceTourActive = null; ceTourMark(tour.key); } });
+  ceTourActive.drive();
+}
+// Starts the tour by itself, once, when the thing it explains is on screen.
+function ceTourAuto(name, stillThere) {
+  if (ceTourSeen(CE_TOURS[name].key)) return;
+  setTimeout(() => { if (stillThere()) ceTourRun(name); }, 400);
+}
+
 // ─── Artículos y eBooks: utilidades ──────────────────────────────────────────
 const CE_LOCALES = ["es", "en", "ca"];
 const CE_LOCALE_NAMES = { es: "Español", en: "Inglés", ca: "Catalán" };
@@ -2001,6 +2051,11 @@ function cePopLayer(layer) {
 document.addEventListener("keydown", (e) => {
   const L = ceLayers[ceLayers.length - 1];
   if (!L) return;
+  // A guided tour has its own popover outside the dialog: it owns Escape and Tab.
+  if (ceTourActive) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); ceTourActive.destroy(); }
+    return;
+  }
   if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); L.onEscape(); return; }
   if (e.key !== "Tab") return;
   const items = [...L.dialog.querySelectorAll(CE_FOCUSABLE)].filter(x => x.offsetParent !== null);
@@ -2214,7 +2269,9 @@ async function loadContentList() {
     const res = await ceFetch("content_list");
     contentItems = res.data || [];
     ceSiteBase = res.siteBase || ceSiteBase;
+    const firstLoad = !ceListLoaded;
     ceListLoaded = true;
+    if (firstLoad) ceTourAuto("list", () => document.getElementById("section-contenido").classList.contains("active") && !ceLayers.length);
     if (res.seeded > 0) ceNotice("ok", `Se han cargado ${res.seeded} contenidos iniciales`, true);
     renderContentList();
   } catch (e) {
@@ -2367,6 +2424,7 @@ async function ceOpen(id, type) {
   }
   CE.loaded = true;
   ceBuild();
+  ceTourAuto("editor", () => CE.layer && ceLayers.includes(CE.layer));
   ceLoadPdfMeta();
   const first = body.querySelector("input,select,textarea");
   if (first) first.focus();
@@ -2608,6 +2666,8 @@ function ceBuild() {
   const content = ceCard("Contenido por idioma", ceEl("p", { class: "ce-help", style: "margin-bottom:12px",
     text: "Una pestaña marcada con ✓ está completa y se verá en la web en ese idioma. Si un idioma no está completo, simplemente no se muestra." }), tabs, panel);
 
+  general.id = "ce-card-general";
+  cover.id = "ce-card-cover";
   body.replaceChildren(msg, general, cover, pdf, author, content);
   ceBuildTypeVisibility();
   ceUpdateSlugInfo();

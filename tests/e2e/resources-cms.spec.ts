@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { markToursSeen } from "./fixtures/panel-tours";
 
 /**
  * Articles and eBooks managed from the panel, end to end on the staging stack
@@ -69,6 +70,7 @@ async function setStatus(slug: string, status: "draft" | "published") {
 
 test.beforeAll(async ({ browser }) => {
   adminContext = await browser.newContext();
+  await markToursSeen(adminContext);
   admin = await adminContext.newPage();
   // The panel confirms publishing changes with the browser's own dialog.
   admin.on("dialog", (d) => void d.accept());
