@@ -51,7 +51,7 @@ venir después).
 | T2 | S1.2 | delegada (mismo escritor, después de T1) | hecho | 2bb7ff0; RED sólo del recorrido de la lista (el del editor no se vio fallar solo); padre: 22/22 |
 | T3 | S1.3 | delegada (mismo escritor, después de T2) | hecho | 9806311; RED: no existía `#ce-docx` → GREEN; padre: 23/23 |
 | T4 | S1.4 | inline | hecho | 4af3f90; RED: `#ce-panel` sin `lang` → GREEN; e2e 3/3 |
-| T5 | S1.5 | delegada (respaldo de contexto) | hecho | 29088a2; PHP RED 43/12 → GREEN 55/0; e2e RED (sin «Historial») → GREEN; con resources-cms 18/18 |
+| T5 | S1.5 | delegada (respaldo de contexto) | hecho | 29088a2, c58dad3 (B1); PHP RED 43/12 → GREEN 55/0; e2e RED (sin «Historial») → GREEN; con resources-cms 18/18 |
 | T6 | S1.6 | inline | hecho | fd448b1 en `fix/hero-gif`; RED: check-asset-weight falla con el GIF y la foto de 10 MB → GREEN; `verify` exit 0 |
 
 - **T1** arrastrar con asa en cada bloque. Risk: item 5 (dependencia nueva).
@@ -141,3 +141,27 @@ Prefijo: `https://cdn.jsdelivr.net/npm/`. Mammoth se carga sólo al importar.
   forzado sin envío, subida en curso, «Cambios guardados», y
   `tests/e2e/intro-preview.spec.ts`. Las tres suites: 30/30. Staging: 6
   contenidos, ningún `e2e-` ni `verif-`.
+- **L12** verificación final: `npm run verify` exit 0 (210 vitest, 55 PHP,
+  build); suite e2e completa de staging 96 pasan y 15 fallan, los mismos 15
+  previos (11 de diagnostic, 3 de locale-switch, 1 de intro-local). Verificador
+  independiente (54cd75d..55f089b y 0462e9f..fd448b1): S1.1, S1.2, S1.3, S1.4 y
+  S1.6 **cumplidos**; migración 1→2 probada sobre SQLite (idempotente, datos
+  intactos) y en MySQL de staging; los cuatro SRI coinciden con jsDelivr; XSS
+  guardado en una versión y Word hostil quedan como texto; sin CDN el panel
+  sigue funcionando. **B1 (bloqueante, S1.5)**: el Historial usaba la rejilla
+  de la biblioteca y con dos o más versiones las filas se tapaban el botón
+  «Restaurar». Arreglado en `c58dad3` (prueba RED → GREEN); recomprobación:
+  resuelto, cada «Restaurar» con clic normal restaura su fila y no guarda.
+  Sondas convertidas en pruebas: `0438cd8` (Word hostil, CDN caído) y
+  `9c7dcfd` en `fix/hero-gif` (la auditoría de producción falla si
+  «La solución» pide un GIF). Avisos sin corrección: enlaces de Word con `)` o
+  `]` y negritas con `**` generan marcas raras pero inertes; «Vista previa»
+  guarda antes de abrir (comportamiento previo), también tras restaurar; cada
+  publicar o despublicar desde el editor añade una versión. Las 30 versiones que
+  los e2e dejaron en el artículo del usuario en staging se borraron (sólo eran
+  de `dev@local.com` por Playwright; el usuario no escribió nada hoy).
+- **L13** cierre: T1–T6 hechos y verificados. Ramas sin publicar:
+  `feat/panel-editor-tools` (sobre `feat/resources-cms`) y `fix/hero-gif`
+  (sobre `main`). Push, PR, merge y despliegue son decisión del usuario. Tras
+  desplegar el panel, la primera apertura crea `content_versions`.
+
