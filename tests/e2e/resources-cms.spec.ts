@@ -374,3 +374,108 @@ test("server routes: the shell and the library are private, URLs end in a slash"
   expect(noSlash.headers()["location"]).toMatch(new RegExp(`/es/resources/${PUBLISHED}/$`));
   expect((await request.get("/es/resources/no-existe/")).status()).toBe(404);
 });
+
+// ── Save and publish feedback in the editor (probes from the S5 verification) ──
+
+/** A draft complete enough to publish, made through the API and deleted in afterAll. */
+async function makeProbeItem(): Promise<{ id: number; title: string }> {
+  const slug = `e2e-sonda-${Date.now()}-${created.length}`;
+  const title = `Sonda ${slug.slice(-6)}`;
+  const saved = await call("content_save", {
+    method: "POST",
+    data: {
+      slug,
+      type: "article",
+      status: "draft",
+      published_at: "2026-11-30",
+      cover_src: `/media/${"a".repeat(64)}.jpg`,
+      categories: ["estrategia"],
+      translations: { es: { title, excerpt: "Entradilla", blocks: [{ type: "paragraph", text: "Texto de prueba" }] } },
+    },
+  });
+  expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+  const id = Number(saved.json.id);
+  created.push(id);
+  return { id, title };
+}
+
+async function openProbeEditor(title: string) {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.getByRole("button", { name: `Editar ${title}` }).click();
+  await expect(admin.locator("#ce-dialog").getByLabel("Título", { exact: true }).first()).toHaveValue(title);
+}
+
+async function closeProbeEditor() {
+  await admin.evaluate(() => { CE.uploads = 0; });
+  await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+  await expect(admin.locator("#ce-dialog")).toBeHidden();
+}
+
+test("a failed save shows the error next to the buttons and leaves save enabled", async () => {
+  const { title } = await makeProbeItem();
+  await openProbeEditor(title);
+  try {
+    const kicker = admin.locator("#ce-dialog").getByLabel("Antetítulo", { exact: true }).first();
+    await kicker.fill("Cambio");
+    await admin.route("**/api.php?action=content_save*", (route) =>
+      route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ ok: false, errors: ["Falta algo."] }) }));
+    const save = admin.locator('#ce-foot [data-act="save"]');
+    await save.click();
+    const outcome = admin.locator("#ce-foot-msg");
+    await expect(outcome).toHaveText("No se ha podido guardar. Revisa el aviso de arriba.");
+    await expect(outcome).toHaveClass(/error/);
+    await expect(save).toBeEnabled();
+  } finally {
+    await admin.unroute("**/api.php?action=content_save*");
+    await closeProbeEditor();
+  }
+});
+
+test("a click forced on the disabled save button sends no request", async () => {
+  const { title } = await makeProbeItem();
+  await openProbeEditor(title);
+  try {
+    const saves: string[] = [];
+    const onRequest = (r: import("@playwright/test").Request) => { if (r.url().includes("action=content_save")) saves.push(r.url()); };
+    admin.on("request", onRequest);
+    const save = admin.locator('#ce-foot [data-act="save"]');
+    await expect(save).toBeDisabled();
+    await save.click({ force: true });
+    await admin.waitForTimeout(500);
+    admin.off("request", onRequest);
+    expect(saves).toHaveLength(0);
+  } finally {
+    await closeProbeEditor();
+  }
+});
+
+test("saving while a file is still uploading waits, with the notice next to the buttons", async () => {
+  const { title } = await makeProbeItem();
+  await openProbeEditor(title);
+  try {
+    await admin.locator("#ce-dialog").getByLabel("Antetítulo", { exact: true }).first().fill("Cambio");
+    await admin.evaluate(() => { CE.uploads = 1; });
+    await admin.locator('#ce-foot [data-act="save"]').click();
+    await expect(admin.locator("#ce-foot-msg")).toHaveText("Espera a que termine la subida del archivo antes de guardar.");
+  } finally {
+    await closeProbeEditor();
+  }
+});
+
+test("after publishing, «Guardar cambios» says the changes are already on the web", async () => {
+  const { title } = await makeProbeItem();
+  await openProbeEditor(title);
+  try {
+    const dialog = admin.locator("#ce-dialog");
+    await dialog.getByRole("button", { name: "Publicar", exact: true }).click();
+    await expect(admin.locator("#ce-badge")).toHaveText("Publicado");
+    await dialog.getByLabel("Antetítulo", { exact: true }).first().fill("Cambio publicado");
+    const save = admin.locator('#ce-foot [data-act="save"]');
+    await expect(save).toHaveText("Guardar cambios");
+    await save.click();
+    await expect(admin.locator("#ce-foot-msg")).toHaveText("Cambios guardados. Ya se ven en la web.");
+  } finally {
+    await closeProbeEditor();
+  }
+});
