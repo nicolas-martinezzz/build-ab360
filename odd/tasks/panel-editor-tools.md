@@ -47,9 +47,9 @@ venir después).
 
 | ID | Specs | Ruta | Estado | Evidencia |
 |----|-------|------|--------|-----------|
-| T1 | S1.1 | delegada (respaldo de contexto; mismo archivo que T2 y T3, en serie) | en curso | |
-| T2 | S1.2 | delegada (mismo escritor, después de T1) | pendiente | |
-| T3 | S1.3 | delegada (mismo escritor, después de T2) | pendiente | |
+| T1 | S1.1 | delegada (respaldo de contexto; mismo archivo que T2 y T3, en serie) | hecho | 4197c52; RED: sin asa → GREEN; padre: 20/20 dos veces |
+| T2 | S1.2 | delegada (mismo escritor, después de T1) | hecho | 2bb7ff0; RED sólo del recorrido de la lista (el del editor no se vio fallar solo); padre: 22/22 |
+| T3 | S1.3 | delegada (mismo escritor, después de T2) | hecho | 9806311; RED: no existía `#ce-docx` → GREEN; padre: 23/23 |
 | T4 | S1.4 | inline | hecho | 4af3f90; RED: `#ce-panel` sin `lang` → GREEN; e2e 3/3 |
 | T5 | S1.5 | delegada (respaldo de contexto) | hecho | 29088a2; PHP RED 43/12 → GREEN 55/0; e2e RED (sin «Historial») → GREEN; con resources-cms 18/18 |
 | T6 | S1.6 | inline | hecho | fd448b1 en `fix/hero-gif`; RED: check-asset-weight falla con el GIF y la foto de 10 MB → GREEN; `verify` exit 0 |
@@ -122,3 +122,22 @@ Prefijo: `https://cdn.jsdelivr.net/npm/`. Mammoth se carga sólo al importar.
 - **L7** T4 (`4af3f90`): `lang` y `spellcheck` en el panel de cada pestaña; la
   dirección queda fuera. T1–T3 y las sondas del verificador de S5 pasan a un
   escritor, en serie, con commit del padre entre tareas.
+- **L8** T1 (`4197c52`): asa por bloque con SortableJS (`forceFallback`); las
+  flechas siguen. Una ejecución del escritor mostró un fallo suelto de
+  `resources-cms.spec.ts:103` junto al test de arrastre roto; el padre repitió
+  las dos suites dos veces: 20/20 cada vez.
+- **L9** (01/12/2026) la sesión se reinició con T2 a medias; el usuario: *"dale,
+  avisame cuando termine todo"*. T2 (`2bb7ff0`): recorridos de lista (5 pasos) y
+  editor (8), automáticos una vez por navegador, «¿Cómo funciona?» y «?» para
+  repetirlos, Escape cierra el recorrido sin cerrar el editor. RED observado sólo
+  para el recorrido de la lista. Las suites marcan los recorridos como vistos
+  (`tests/e2e/fixtures/panel-tours.ts`). Ejecuciones interrumpidas habían dejado
+  contenidos `e2e-` en staging; el escritor los borró por API.
+- **L10** T3 (`9806311`): «Importar Word» con mammoth cargado al primer uso;
+  título, subtítulos, párrafos con negrita y enlaces (sólo http, https, mailto),
+  listas y citas; imágenes y tablas se cuentan en el aviso; el HTML sólo se lee.
+  El `.docx` de la prueba se genera al ejecutar (`tests/e2e/fixtures/docx.ts`).
+- **L11** sondas del verificador de S5 como pruebas (`ce28f5f`): fallo 422, clic
+  forzado sin envío, subida en curso, «Cambios guardados», y
+  `tests/e2e/intro-preview.spec.ts`. Las tres suites: 30/30. Staging: 6
+  contenidos, ningún `e2e-` ni `verif-`.
