@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { sampleDocx } from "./fixtures/docx";
+import { hostileDocx, sampleDocx } from "./fixtures/docx";
 import { markToursSeen } from "./fixtures/panel-tours";
 
 /**
@@ -333,5 +333,87 @@ test("Word import: a .docx becomes blocks in the open tab, and what it cannot im
     // Nothing was saved, so there is nothing to delete: just leave the editor.
     await admin.getByRole("button", { name: "Cerrar el editor" }).click();
     await expect(dialog).toBeHidden();
+  }
+});
+
+test("Word import: hostile text stays literal text, never markup, a script or a live link", async () => {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.locator("#btn-new-article").click();
+  const dialog = admin.locator("#ce-dialog");
+  try {
+    await dialog.locator("#ce-docx").setInputFiles({ name: "hostil.docx", mimeType: "application/octet-stream", buffer: hostileDocx() });
+    await expect(admin.locator("#ce-foot-msg")).toContainText("Importados 5 bloques");
+
+    const dom = await admin.evaluate(() => ({
+      scripts: [...document.querySelectorAll("script")].filter((s) => (s.textContent ?? "").includes("__pwn")).length,
+      imgs: document.querySelectorAll('img[src="x"]').length,
+      links: document.querySelectorAll('a[href^="javascript:" i]').length,
+      pwn: (window as unknown as { __pwn?: number }).__pwn,
+      texts: [...document.querySelectorAll("#ce-blocks textarea")].map((t) => (t as HTMLTextAreaElement).value),
+    }));
+    expect(dom.scripts).toBe(0);
+    expect(dom.imgs).toBe(0);
+    expect(dom.links).toBe(0);
+    expect(dom.pwn).toBeUndefined();
+    expect(dom.texts).toEqual([
+      "<script>window.__pwn=1</script>",
+      '<img src=x onerror="window.__pwn=2">',
+      "[x](javascript:window.__pwn=3)",
+      "Pulsa aquí", // a real javascript: hyperlink keeps its text and loses the link
+      "Negrita con ** dentro: **a**b**",
+    ]);
+  } finally {
+    await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test("with the CDN libraries blocked the editor still works: no drag handles, arrows move blocks, the import says why it cannot run", async ({ browser }) => {
+  const offSlug = `e2e-sin-cdn-${Date.now()}`;
+  const made = await call("content_save", {
+    method: "POST",
+    data: {
+      slug: offSlug,
+      type: "article",
+      status: "draft",
+      published_at: "2026-11-30",
+      translations: { es: { title: "Sin CDN", blocks: ["A", "B"].map((text) => ({ type: "paragraph", text })) } },
+    },
+  });
+  expect(made.status, JSON.stringify(made.json)).toBe(200);
+  const offId = Number(made.json.id);
+  const ctx = await browser.newContext();
+  try {
+    await markToursSeen(ctx);
+    await ctx.route(/cdn\.jsdelivr\.net\/npm\/(sortablejs|driver\.js|mammoth)/, (r) => r.abort());
+    const page = await ctx.newPage();
+    page.on("dialog", (d) => void d.accept());
+    await page.goto(`${ADMIN}/login.php`);
+    await page.fill("#email", "dev@local.com");
+    await page.fill("#password", "dev123");
+    await Promise.all([page.waitForURL(/index\.php/), page.click("button[type=submit]")]);
+    await page.locator('.nav-item[data-section="contenido"]').click();
+    await page.getByRole("button", { name: "Editar Sin CDN" }).click();
+    const texts = page.locator("#ce-blocks .ce-block textarea");
+    const values = () => texts.evaluateAll((els) => els.map((el) => (el as HTMLTextAreaElement).value));
+    await expect.poll(values).toEqual(["A", "B"]);
+
+    expect(await page.evaluate(() => typeof (window as unknown as { Sortable?: unknown }).Sortable)).toBe("undefined");
+    await expect(page.locator(".ce-drag")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Bajar: Párrafo (bloque 1)" }).click();
+    await expect.poll(values).toEqual(["B", "A"]);
+
+    await page.locator("#ce-docx").setInputFiles({ name: "guia.docx", mimeType: "application/octet-stream", buffer: sampleDocx() });
+    await expect(page.locator("#ce-msg")).toContainText("No se ha podido cargar el lector de Word");
+    await expect(page.locator("#ce-foot-msg")).toContainText("No se ha podido importar el Word");
+    expect(await values()).toEqual(["B", "A"]);
+
+    await page.getByRole("button", { name: "Cerrar el editor" }).click();
+    await expect(page.locator("#ce-dialog")).toBeHidden();
+  } finally {
+    await ctx.close();
+    await call("content_delete", { method: "POST", data: { id: offId } });
   }
 });

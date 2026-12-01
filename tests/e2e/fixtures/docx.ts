@@ -55,8 +55,9 @@ const NS =
   'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
   'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const run = (text: string, bold = false) =>
-  `<w:r>${bold ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+  `<w:r>${bold ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
 const para = (style: string | null, ...inner: string[]) =>
   `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}${inner.join("")}</w:p>`;
 const item = (numId: number, text: string) =>
@@ -79,6 +80,26 @@ const IMAGE =
  * http(s) or mailto, a bulleted and a numbered list, a quote, one table and one image.
  */
 export function sampleDocx(): Buffer {
+  return packDocx(SAMPLE_BODY);
+}
+
+/** Text that would run script if anything ever inserted it as HTML, or turned it into a live link. */
+export const HOSTILE_TEXTS = [
+  "<script>window.__pwn=1</script>",
+  '<img src=x onerror="window.__pwn=2">',
+  "[x](javascript:window.__pwn=3)",
+];
+export function hostileDocx(): Buffer {
+  return packDocx(
+    [
+      ...HOSTILE_TEXTS.map((t) => para(null, run(t))),
+      para(null, run("Pulsa "), '<w:hyperlink r:id="rId5">' + run("aquí") + "</w:hyperlink>"),
+      para(null, run("Negrita con ** dentro: "), run("a**b", true)),
+    ].join(""),
+  );
+}
+
+const SAMPLE_BODY = (() => {
   const body = [
     para("Title", run("Guía de prueba")),
     para("Heading1", run("Primera sección")),
@@ -93,6 +114,10 @@ export function sampleDocx(): Buffer {
     "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>celda</w:t></w:r></w:p></w:tc></w:tr></w:tbl>",
     IMAGE,
   ].join("");
+  return body;
+})();
+
+function packDocx(body: string): Buffer {
   const relsHead = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
   return zip({
     "[Content_Types].xml":
