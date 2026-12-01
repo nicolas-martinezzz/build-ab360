@@ -62,8 +62,10 @@ venir después).
 - **T4** `lang` y `spellcheck` por pestaña. Risk: none.
 - **T5** tabla `content_versions`, API y diálogo de historial. Risk: item 1
   (tabla nueva en la base de datos de producción).
-- **T6** GIF a MP4 con póster, `<video>` en el héroe de «La solución».
-  Risk: item 6 (ninguna prueba cubre hoy el peso de la web).
+- **T6** «La solución» reutiliza el vídeo de la portada en lugar del GIF (ver
+  L6, que sustituye el plan de L4), la foto de 10 MB se reduce y `verify` mide
+  el peso de lo que referencian las páginas. Risk: item 6 (ninguna prueba cubría
+  el peso de la web).
 
 Librerías (jsDelivr, versión fija, con SRI; comprobadas el 30/11/2026, HTTP 200):
 
