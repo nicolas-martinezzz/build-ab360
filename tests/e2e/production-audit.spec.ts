@@ -62,9 +62,13 @@ test.describe("1. Homepage", () => {
   });
 
   test("«La solución» usa el mismo vídeo en lugar del GIF de 96 MB", async ({ page }) => {
-    await page.goto(url("/es/solution/"));
+    // Any GIF request counts, including a preload hint pulled in by a prefetch.
+    const gifs: string[] = [];
+    page.on("request", (r) => { if (/\.gif(\?|$)/i.test(r.url())) gifs.push(r.url()); });
+    await page.goto(url("/es/solution/"), { waitUntil: "networkidle" });
     await expect(page.locator('img[src*="yutopias-hero-background.gif"]')).toHaveCount(0);
     await expect(page.locator('video source[type="video/mp4"]')).toBeAttached();
+    expect(gifs).toEqual([]);
   });
 
   test("CTA del hero apunta a autodiagnostico", async ({ page }) => {
