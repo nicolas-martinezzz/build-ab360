@@ -640,6 +640,7 @@ $csrf      = csrfToken();
     .ce-menu button:hover { background:var(--surface-2); border-color:var(--border); }
     .ce-menu button span { display:block; font-size:12px; color:var(--text-2); margin-top:2px; }
     .ce-lib-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+    .ce-hist-list { display:flex; flex-direction:column; }
     .ce-lib-item { background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:6px; cursor:pointer; text-align:left; font-family:inherit; color:var(--text); display:flex; flex-direction:column; gap:4px; }
     .ce-lib-item:hover { border-color:var(--accent-lt); }
     .ce-lib-item img { width:100%; height:100px; object-fit:cover; border-radius:4px; }
@@ -3191,7 +3192,8 @@ async function ceRestoreVersion(v, close) {
 }
 
 async function ceOpenHistory() {
-  const list = ceEl("div", { class: "ce-lib-grid" }, ceEl("div", { class: "empty", text: "Cargando versiones…" }));
+  // One version per row (not the library's multi-column grid, where rows overlapped).
+  const list = ceEl("div", { class: "ce-hist-list" }, ceEl("div", { class: "empty", text: "Cargando versiones…" }));
   const overlay = ceEl("div", { class: "modal-overlay ce-lib-overlay" });
   const modal = ceEl("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "ce-hist-title", style: "max-width:640px" },
     ceEl("div", { class: "modal-header" }, ceEl("span", { class: "modal-title", id: "ce-hist-title", text: "Historial de versiones" }),

@@ -97,6 +97,10 @@ test("version history: restoring an old version loads it as unsaved changes unti
   await expect(versions.nth(0)).toContainText("Publicado");
   await expect(versions.nth(0)).toContainText("dev@local.com");
   await expect(versions.nth(1)).toContainText(TITLES[0]);
+  // One version per row: the next row does not cover the newest one's «Restaurar».
+  const [first, second] = [await versions.nth(0).boundingBox(), await versions.nth(1).boundingBox()];
+  expect(first!.y + first!.height).toBeLessThanOrEqual(second!.y + 1);
+  await versions.nth(0).getByRole("button", { name: "Restaurar" }).click({ trial: true, timeout: 3000 });
 
   await versions.nth(1).getByRole("button", { name: "Restaurar" }).click();
 
