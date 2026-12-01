@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Articles and eBooks are rendered by PHP from the database; their classes
+   live there, not in src/. */
+@source "../../public/api/_resources.php";
+
 @theme {
   /* Brand greens */
   --color-green-100: #e4f1cf;

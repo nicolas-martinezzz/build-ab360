@@ -157,6 +157,8 @@ return [
     "notify_to_staging" => "staging@example.com",
     "app_env"           => "staging",
     "export_api_key"    => "staging-export-key",
+    // Where the panel's "Ver en la web" and preview links point.
+    "site_base_url"     => "http://localhost:${SITE_PORT}",
 ];
 `;
 }

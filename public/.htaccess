@@ -19,6 +19,20 @@ RewriteRule ^es/reserva-plaza/?$ /es/programa/#bootcamp-formulario [R=301,NE,L]
 RewriteRule ^en/book-your-spot/?$ /en/program/#bootcamp-formulario [R=301,NE,L]
 RewriteRule ^ca/reserva-placa/?$ /ca/programa/#bootcamp-formulario [R=301,NE,L]
 
+# ─── Articles and eBooks, rendered from the panel's database ────────────────
+# The page shell is read from disk by api/resource-page.php and is never a page
+# of its own, and api/_resources.php is a library, not an endpoint.
+RewriteRule ^(es|en|ca)/resources/__shell__(/.*)?$ - [R=404,L]
+RewriteRule ^api/_ - [R=404,L]
+# The canonical form ends in a slash, like every other page of the site.
+RewriteRule ^(es|en|ca)/resources/([a-z0-9]+(?:-[a-z0-9]+)*)$ /$1/resources/$2/ [R=301,L]
+# Before the passthrough below, so a stale static copy of an article left on
+# the server can never hide the version in the database.
+RewriteRule ^(es|en|ca)/resources/([a-z0-9]+(?:-[a-z0-9]+)*)/$ api/resource-page.php?locale=$1&slug=$2 [L,QSA]
+# Files uploaded from the panel live in the database too.
+RewriteRule ^media/([a-f0-9]{64})\.(jpg|png|webp|gif|pdf)$ api/media.php?h=$1&e=$2 [L]
+RewriteRule ^sitemap-resources\.xml$ api/resources-sitemap.php [L]
+
 # Serve static assets directly — never rewrite known file extensions
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

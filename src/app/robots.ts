@@ -6,9 +6,11 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      // The listing, the home cards and the related articles are filled from
+      // this endpoint in the browser; crawlers that render need to reach it.
+      allow: ["/", "/api/resources.php"],
       disallow: ["/api/", "/es/autodiagnostico/", "/en/autodiagnostic/", "/ca/autodiagnostic/"],
     },
-    sitemap: "https://yutopias.com/sitemap.xml",
+    sitemap: ["https://yutopias.com/sitemap.xml", "https://yutopias.com/sitemap-resources.xml"],
   };
 }

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SectionContainer } from "@/components/ui/SectionContainer";
 import { ResourcesGrid } from "@/components/sections/resources/ResourcesGrid";
-import { ALL_ARTICLES, ALL_EBOOKS, ALL_CATEGORIES } from "@/content/articles";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -34,6 +33,8 @@ export default async function ResourcesPage({ params }: Props) {
     badgeEbook: t("grid.badgeEbook"),
     tabsAriaLabel: t("grid.tabsAriaLabel"),
     filterAriaLabel: t("grid.filterAriaLabel"),
+    loading: t("grid.loading"),
+    error: t("grid.error"),
     categories: {
       all: t("categories.all"),
       datos: t("categories.datos"),
@@ -70,9 +71,6 @@ export default async function ResourcesPage({ params }: Props) {
       >
         <SectionContainer>
           <ResourcesGrid
-            allCategories={ALL_CATEGORIES}
-            articles={ALL_ARTICLES}
-            ebooks={ALL_EBOOKS}
             labels={gridLabels}
             locale={locale}
           />

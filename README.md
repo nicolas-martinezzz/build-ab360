@@ -59,8 +59,9 @@ See [conventions.md](conventions.md) for naming and component conventions.
 | `npm run dev` | Development server |
 | `npm run build` | Production build into `out/` |
 | `npm test` | Unit tests |
+| `npm run test:php` | PHP tests (content panel and article rendering), SQLite in memory |
 | `npm run lint` | ESLint |
-| `npm run verify` | Full gate: lint, palette, JSON BOM, i18n parity, tests, build, asset weight |
+| `npm run verify` | Full gate: lint, palette, JSON BOM, i18n parity, tests, PHP tests, build, asset weight |
 | `npm run check:asset-weight` | After a build: fails if a page references an image over 3 MB, a video over 10 MB or a PDF over 25 MB |
 | `npm run test:e2e` | Playwright suite |
 | `npm run staging` | Local pre-production stack: build, assemble, start |
@@ -82,6 +83,42 @@ Beyond linting and tests, the build enforces three project-specific rules:
   JSON parsing.
 - **i18n parity** — fails if the three locales do not define the same keys.
 
+## Articles and eBooks
+
+The team publishes articles and eBooks from the admin panel's **Artículos &
+eBooks** section: texts in es/en/ca, cover, author, the eBook's PDF and the
+article body as blocks. Nothing in this repository changes and nothing is
+deployed: a saved change shows on the next page load.
+
+How a page reaches the reader:
+
+- The content lives in MySQL, in the `content_*` tables
+  (`public/admin/content-lib.php` writes them; `scripts/db-setup-production.sql`
+  documents them).
+- `/{locale}/resources/{slug}/` is rewritten by `public/.htaccess` to
+  `api/resource-page.php`. It takes the page shell the build exports at
+  `/{locale}/resources/__shell__/`, puts the article's `<head>` tags and HTML
+  in it (`api/_resources.php`) and returns a complete page, so search engines
+  and link previews never depend on JavaScript.
+- The listing and the home cards read `api/resources.php`.
+- Uploaded images and PDFs are stored in the database in 1 MB chunks and served
+  by `api/media.php` at `/media/<sha256>.<ext>`. A deploy cannot delete them.
+- `/sitemap-resources.xml` lists every published page; `robots.txt` points to
+  it next to `/sitemap.xml`.
+- A draft is invisible on the site. The panel's preview opens it with a
+  two-hour token and the page carries `noindex`.
+
+**First run.** The panel creates the tables and loads the initial content the
+first time the section is opened: the articles and the eBook that used to live
+in `src/content/articles`, published, and "Nadie transforma el sector solo" as a
+draft. Until then the article pages answer `503` (temporarily unavailable), not
+`404`, so search engines keep them. After deploying this to a new environment,
+open the section once.
+
+`npm run dev` executes no PHP, so there the listing shows its error message and
+article pages do not exist. Work on this feature on the staging stack;
+`tests/e2e/resources-cms.spec.ts` covers it end to end there.
+
 ## Testing
 
 Unit tests live next to the code they cover, as `*.test.ts`. End-to-end suites
@@ -89,6 +126,7 @@ are in `tests/e2e/`.
 
 ```bash
 npm test                                          # unit
+npm run test:php                                  # PHP (needs php with pdo_sqlite)
 npx playwright test --project=chromium            # e2e against localhost
 PROD_BASE_URL=https://example.com npx playwright test intro-prod --project=chromium
 ```

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { Link, usePathname } from "@/i18n/navigation";
+import { LocaleLink } from "@/components/ui/LocaleLink";
+import { useSwitchablePathname } from "@/i18n/useSwitchablePathname";
 import { getLocalizedPathname } from "@/i18n/slug-map";
 
 type Props = {
@@ -24,7 +25,7 @@ const GlobeIcon = () => (
 
 export function HeaderLocaleSwitcher({ localeEs, localeEn, localeCa, ariaLabel, variant = "dropdown" }: Props) {
   const currentLocale = useLocale();
-  const pathname = usePathname();
+  const { pathname, isResourcePage } = useSwitchablePathname();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -54,14 +55,15 @@ export function HeaderLocaleSwitcher({ localeEs, localeEn, localeCa, ariaLabel, 
           {LOCALES.map((locale, i) => (
             <span key={locale} className="flex items-center gap-3">
               {i > 0 && <span aria-hidden className="text-white/25">|</span>}
-              <Link
+              <LocaleLink
                 aria-current={currentLocale === locale ? "page" : undefined}
                 className={currentLocale === locale ? "font-medium text-white" : "text-white/65 transition hover:text-white"}
-                href={getLocalizedPathname(pathname, locale) as never}
+                fullLoad={isResourcePage}
                 locale={locale}
+                localizedPath={getLocalizedPathname(pathname, locale)}
               >
                 {labels[locale]}
-              </Link>
+              </LocaleLink>
             </span>
           ))}
         </div>
@@ -90,7 +92,7 @@ export function HeaderLocaleSwitcher({ localeEs, localeEn, localeCa, ariaLabel, 
         >
           {LOCALES.map((locale) => (
             <li key={locale}>
-              <Link
+              <LocaleLink
                 aria-selected={currentLocale === locale}
                 className={[
                   "flex w-full items-center gap-2.5 px-4 py-2 text-sm transition",
@@ -98,14 +100,15 @@ export function HeaderLocaleSwitcher({ localeEs, localeEn, localeCa, ariaLabel, 
                     ? "font-medium text-white"
                     : "text-white/65 hover:bg-white/[0.08] hover:text-white",
                 ].join(" ")}
-                href={getLocalizedPathname(pathname, locale) as never}
+                fullLoad={isResourcePage}
                 locale={locale}
+                localizedPath={getLocalizedPathname(pathname, locale)}
                 role="option"
                 onClick={() => setOpen(false)}
               >
                 <span aria-hidden className={["h-1.5 w-1.5 shrink-0 rounded-full", currentLocale === locale ? "bg-green-400" : ""].join(" ")} />
                 {labels[locale]}
-              </Link>
+              </LocaleLink>
             </li>
           ))}
         </ul>

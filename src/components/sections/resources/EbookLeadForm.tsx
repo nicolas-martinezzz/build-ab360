@@ -19,11 +19,11 @@ interface EbookLeadFormProps {
   errorMessage: string;
   botBlockedMessage: string;
   requiredNote: string;
+  pdfUrl: string;
   sourceArticle?: string;
   initiallyExpanded?: boolean;
 }
 
-const EBOOK_PDF_PATH = "/pdfs/ab360-ebook.pdf";
 const EBOOK_ENDPOINT = process.env.NEXT_PUBLIC_EBOOK_ENDPOINT ?? "/api/ebook-lead.php";
 
 export const EbookLeadForm = ({
@@ -40,6 +40,7 @@ export const EbookLeadForm = ({
   errorMessage,
   botBlockedMessage,
   requiredNote,
+  pdfUrl,
   sourceArticle = "resources",
   initiallyExpanded = false,
 }: EbookLeadFormProps) => {
@@ -150,7 +151,7 @@ export const EbookLeadForm = ({
         <a
           className="inline-flex h-11 items-center gap-2 rounded-[5px] bg-green-600 px-6 text-sm font-semibold text-white transition hover:bg-green-700"
           download
-          href={EBOOK_PDF_PATH}
+          href={pdfUrl}
         >
           {downloadButton}
           <svg aria-hidden className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

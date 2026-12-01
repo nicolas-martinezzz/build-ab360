@@ -1,7 +1,8 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { Link, usePathname } from "@/i18n/navigation";
+import { LocaleLink } from "@/components/ui/LocaleLink";
+import { useSwitchablePathname } from "@/i18n/useSwitchablePathname";
 import { getLocalizedPathname } from "@/i18n/slug-map";
 
 type FooterLocaleSwitcherProps = {
@@ -23,40 +24,43 @@ export const FooterLocaleSwitcher = ({
   localeCa,
 }: FooterLocaleSwitcherProps) => {
   const currentLocale = useLocale();
-  const pathname = usePathname();
+  const { pathname, isResourcePage } = useSwitchablePathname();
 
   return (
     <nav aria-label={ariaLabel} className="flex flex-wrap items-center gap-3 text-sm">
-      <Link
+      <LocaleLink
         aria-current={currentLocale === "es" ? "page" : undefined}
         className={getLocaleLinkClassName(currentLocale === "es")}
-        href={getLocalizedPathname(pathname, "es") as never}
+        fullLoad={isResourcePage}
         locale="es"
+        localizedPath={getLocalizedPathname(pathname, "es")}
       >
         {localeEs}
-      </Link>
+      </LocaleLink>
       <span aria-hidden className="text-white/25">
         |
       </span>
-      <Link
+      <LocaleLink
         aria-current={currentLocale === "en" ? "page" : undefined}
         className={getLocaleLinkClassName(currentLocale === "en")}
-        href={getLocalizedPathname(pathname, "en") as never}
+        fullLoad={isResourcePage}
         locale="en"
+        localizedPath={getLocalizedPathname(pathname, "en")}
       >
         {localeEn}
-      </Link>
+      </LocaleLink>
       <span aria-hidden className="text-white/25">
         |
       </span>
-      <Link
+      <LocaleLink
         aria-current={currentLocale === "ca" ? "page" : undefined}
         className={getLocaleLinkClassName(currentLocale === "ca")}
-        href={getLocalizedPathname(pathname, "ca") as never}
+        fullLoad={isResourcePage}
         locale="ca"
+        localizedPath={getLocalizedPathname(pathname, "ca")}
       >
         {localeCa}
-      </Link>
+      </LocaleLink>
     </nav>
   );
 };
