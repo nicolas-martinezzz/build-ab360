@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { sampleDocx } from "./fixtures/docx";
 import { markToursSeen } from "./fixtures/panel-tours";
 
 /**
@@ -287,4 +288,46 @@ test.describe("guided tours", () => {
       await ctx.close();
     }
   });
+});
+
+test("Word import: a .docx becomes blocks in the open tab, and what it cannot import is reported", async () => {
+  await admin.goto(`${ADMIN}/index.php`);
+  await admin.locator('.nav-item[data-section="contenido"]').click();
+  await admin.locator("#btn-new-article").click();
+  const dialog = admin.locator("#ce-dialog");
+  try {
+    const input = dialog.locator("#ce-docx");
+    await input.setInputFiles({
+      name: "guia.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: sampleDocx(),
+    });
+
+    await expect(admin.locator("#ce-foot-msg")).toContainText("Importados 7 bloques");
+    const msg = admin.locator("#ce-msg");
+    await expect(msg).toContainText("Importados 7 bloques de «guia.docx». Revisa el texto y guárdalo.");
+    await expect(msg).toContainText("No se han importado 1 imagen ni 1 tabla: añádelas a mano.");
+    await expect(admin.locator("#ce-state")).toHaveText("Cambios sin guardar");
+
+    const es = await admin.evaluate(() => CE.item.translations.es);
+    expect(es.title).toBe("Guía de prueba");
+    expect(es.blocks).toEqual([
+      { type: "heading", level: 2, text: "Primera sección" },
+      { type: "paragraph", text: "Texto con **negrita** y un [enlace](https://example.com/)" },
+      { type: "paragraph", text: "Mira esto aquí" },
+      { type: "list", style: "bullet", items: ["Uno", "Dos"] },
+      { type: "list", style: "number", items: ["Primero", "Segundo"] },
+      { type: "heading", level: 3, text: "Apartado" },
+      { type: "quote", text: "Una cita", attribution: "" },
+    ]);
+
+    // A file that is not a Word document is refused with a clear message, and nothing changes.
+    await input.setInputFiles({ name: "roto.docx", mimeType: "application/octet-stream", buffer: Buffer.from("no es un zip") });
+    await expect(msg).toContainText("No se ha podido leer el archivo");
+    expect(await admin.evaluate(() => CE.item.translations.es.blocks.length)).toBe(7);
+  } finally {
+    // Nothing was saved, so there is nothing to delete: just leave the editor.
+    await admin.getByRole("button", { name: "Cerrar el editor" }).click();
+    await expect(dialog).toBeHidden();
+  }
 });

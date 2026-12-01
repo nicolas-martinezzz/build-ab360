@@ -633,6 +633,7 @@ $csrf      = csrfToken();
     .ce-listrow { display:flex; gap:6px; align-items:flex-start; }
     .ce-listrow > .form-group { flex:1; min-width:0; }
     .ce-menu-wrap { margin-top:12px; }
+    .ce-menu-wrap .ce-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
     .ce-menu { margin-top:8px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface); padding:6px; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:4px; }
     .ce-menu[hidden] { display:none; }
     .ce-menu button { text-align:left; background:none; border:1px solid transparent; border-radius:6px; padding:8px 10px; color:var(--text); font-family:inherit; font-size:13px; cursor:pointer; }
@@ -2770,7 +2771,13 @@ function ceSelectLocale(loc) {
     Object.entries(CE_BLOCKS).map(([type, def]) => ceEl("button", { type: "button", onclick: () => ceAddBlock(type) }, def.name, ceEl("span", { text: def.desc }))));
   frag.push(ceEl("h4", { style: "font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)", text: "Contenido" }),
     ceEl("p", { class: "ce-help", id: "ce-blocks-note", style: "margin-bottom:10px" }),
-    blocksBox, ceEl("div", { class: "ce-menu-wrap" }, menuBtn, menu));
+    blocksBox, ceEl("div", { class: "ce-menu-wrap" },
+      ceEl("div", { class: "ce-bar" }, menuBtn,
+        ceEl("button", { class: "btn-edit", type: "button", id: "ce-import", text: "Importar Word", onclick: () => document.getElementById("ce-docx").click() }),
+        ceEl("input", { type: "file", id: "ce-docx", hidden: true, accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "aria-label": "Archivo Word (.docx)", onchange: ev => { const f = ev.target.files[0]; ev.target.value = ""; if (f) ceImportDocx(f); } }),
+        ceEl("span", { class: "ce-help", text: "Un archivo .docx de hasta 15 MB. Se lee en tu navegador: no se envía a ningún servidor." })),
+      menu));
   panel.replaceChildren(...frag);
   ceRenderLocaleNote();
   ceRenderBlocks();
@@ -2793,6 +2800,110 @@ function ceRenderLocaleNote() {
   if (n) n.textContent = CE.item.type === "ebook"
     ? "En un eBook el contenido es opcional: sirve para la página de descarga. Con título y entradilla el idioma ya está completo."
     : "El texto del artículo se construye con bloques, en el orden en que los añadas. Un artículo necesita al menos un bloque.";
+}
+
+// ── Importar un Word (.docx) con mammoth ──
+const CE_DOCX_MAX = 15 * 1024 * 1024;
+const CE_MAMMOTH = { src: "https://cdn.jsdelivr.net/npm/mammoth@1.13.0/mammoth.browser.min.js",
+  integrity: "sha384-8NWE3bZDrmRI4IePMoQaEoLhAQ1MmRMJkdNgnGiHRFanTqsFKr0TmK6aSZvFJ/PO" };
+let ceMammothLoading = null;
+// Loaded the first time someone imports: most visits never need its 400 KB.
+function ceLoadMammoth() {
+  if (window.mammoth) return Promise.resolve(window.mammoth);
+  if (!ceMammothLoading) ceMammothLoading = new Promise((resolve, reject) => {
+    const sc = ceEl("script", { src: CE_MAMMOTH.src, integrity: CE_MAMMOTH.integrity, crossorigin: "anonymous" });
+    sc.onload = () => window.mammoth ? resolve(window.mammoth) : reject(new Error("mammoth"));
+    sc.onerror = () => { sc.remove(); reject(new Error("mammoth")); };
+    document.head.append(sc);
+  }).catch(e => { ceMammothLoading = null; throw e; });
+  return ceMammothLoading;
+}
+
+// The text of an inline node as the editor's marks: **bold** and [text](url).
+// Only http, https and mailto links survive; any other keeps just its text.
+function ceDocxInline(node) {
+  let out = "";
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) { out += n.textContent; continue; }
+    if (n.nodeType !== 1 || /^(UL|OL|IMG|TABLE)$/.test(n.tagName)) continue;
+    const inner = n.tagName === "BR" ? " " : ceDocxInline(n);
+    if (/^(STRONG|B)$/.test(n.tagName) && inner.trim()) out += `**${inner.trim()}**` + (/\s$/.test(inner) ? " " : "");
+    else if (n.tagName === "A" && inner.trim() && /^(https?:|mailto:)/i.test(n.getAttribute("href") || "")) out += `[${inner.trim()}](${n.getAttribute("href")})`;
+    else out += inner;
+  }
+  return out;
+}
+const ceDocxText = node => ceDocxInline(node).replace(/\s+/g, " ").trim();
+
+// mammoth's HTML is read in an inert document (DOMParser): only text and hrefs are
+// taken from it, and the HTML itself is never inserted anywhere.
+function ceDocxBlocks(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = { title: "", blocks: [], images: doc.querySelectorAll("img").length, tables: doc.querySelectorAll("table").length };
+  const add = (type, fields) => out.blocks.push({ ...ceNewBlock(type), ...fields });
+  const listItems = list => {
+    const items = [];
+    for (const li of list.children) {
+      const t = ceDocxText(li); if (t) items.push(t);
+      for (const sub of li.children) if (/^(UL|OL)$/.test(sub.tagName)) items.push(...listItems(sub));
+    }
+    return items;
+  };
+  for (const el of doc.body.children) {
+    const tag = el.tagName;
+    if (tag === "TABLE") continue;
+    if (tag === "UL" || tag === "OL") {
+      const items = listItems(el);
+      if (items.length) add("list", { style: tag === "OL" ? "number" : "bullet", items });
+      continue;
+    }
+    const text = ceDocxText(el);
+    if (!text) continue;
+    if (tag === "H1" && el.classList.contains("doc-title") && !out.title) out.title = text;
+    else if (/^H[1-6]$/.test(tag)) add("heading", { level: tag === "H1" || el.classList.contains("doc-title") ? 2 : 3, text });
+    else if (tag === "BLOCKQUOTE") add("quote", { text });
+    else add("paragraph", { text });
+  }
+  return out;
+}
+
+async function ceImportDocx(file) {
+  const fail = why => ceShowMsg("error", "No se ha podido importar el Word.", [why], "No se ha podido importar el Word.");
+  if (!/\.docx$/i.test(file.name)) return fail("El archivo tiene que ser un documento de Word con extensión .docx.");
+  if (file.size > CE_DOCX_MAX) return fail("El archivo pesa más de 15 MB.");
+  let mammoth;
+  try { mammoth = await ceLoadMammoth(); }
+  catch { return fail("No se ha podido cargar el lector de Word. Comprueba tu conexión y vuelve a intentarlo."); }
+  let parsed;
+  try {
+    const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, {
+      styleMap: ["p[style-name='Title'] => h1.doc-title:fresh", "p[style-name='Quote'] => blockquote:fresh", "p[style-name='Intense Quote'] => blockquote:fresh"],
+      // The picture itself is not imported: no need to carry its bytes along.
+      convertImage: mammoth.images.imgElement(() => Promise.resolve({ src: "" })),
+    });
+    parsed = ceDocxBlocks(res.value);
+  } catch {
+    return fail("No se ha podido leer el archivo: parece que no es un documento de Word válido.");
+  }
+  if (!CE.item || !CE.loaded) return;
+  const tr = CE.item.translations[CE.locale];
+  const blocks = parsed.blocks;
+  if (parsed.title) {
+    if (tr.title.trim()) blocks.unshift({ ...ceNewBlock("heading"), level: 2, text: parsed.title });
+    else tr.title = parsed.title;
+  }
+  if (!blocks.length && !parsed.title) return fail("El documento no tiene texto que importar.");
+  tr.blocks.push(...blocks);
+  ceSelectLocale(CE.locale);
+  ceChanged();
+  const skipped = [[parsed.images, "imagen", "imágenes"], [parsed.tables, "tabla", "tablas"]].filter(x => x[0])
+    .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  const lost = parsed.images + parsed.tables;
+  const notice = lost ? [`No se ${lost === 1 ? "ha" : "han"} importado ${skipped.join(" ni ")}: ${lost === 1 ? "añádela" : "añádelas"} a mano.`] : [];
+  const n = blocks.length;
+  ceShowMsg(notice.length ? "warn" : "ok", `Importados ${n} ${n === 1 ? "bloque" : "bloques"} de «${file.name}». Revisa el texto y guárdalo.`, notice,
+    `Importados ${n} ${n === 1 ? "bloque" : "bloques"} de Word.`);
+  ceAnnounce(`Importados ${n} bloques desde Word.`);
 }
 
 function ceCopyFromEs(loc) {
